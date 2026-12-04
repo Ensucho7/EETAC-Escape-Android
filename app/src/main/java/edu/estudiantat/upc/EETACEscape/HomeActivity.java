@@ -3,8 +3,10 @@ package edu.estudiantat.upc.EETACEscape;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 
@@ -17,7 +19,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.google.gson.Gson;
 
 import java.io.IOException;
-import java.util.List;
+import java.util.function.Consumer;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -31,6 +33,11 @@ public class HomeActivity extends AppCompatActivity {
     private TextView textResponses;
     private Spinner spinnerLevels;
     private EditText editItemId;
+    private ProgressBar requestProgress;
+    private View listShopButton;
+    private View buyItemButton;
+    private View returnItemButton;
+    private int pendingRequests;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,10 +69,14 @@ public class HomeActivity extends AppCompatActivity {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerLevels.setAdapter(adapter);
         editItemId = findViewById(R.id.editItemId);
+        requestProgress = findViewById(R.id.requestProgress);
+        listShopButton = findViewById(R.id.buttonListShop);
+        buyItemButton = findViewById(R.id.buttonBuyItem);
+        returnItemButton = findViewById(R.id.buttonReturnItem);
 
-        findViewById(R.id.buttonListShop).setOnClickListener(v -> listShop());
-        findViewById(R.id.buttonBuyItem).setOnClickListener(v -> buyItem());
-        findViewById(R.id.buttonReturnItem).setOnClickListener(v -> returnItem());
+        listShopButton.setOnClickListener(v -> listShop());
+        buyItemButton.setOnClickListener(v -> buyItem());
+        returnItemButton.setOnClickListener(v -> returnItem());
         findViewById(R.id.buttonSetLevel).setOnClickListener(v -> setLevel());
         findViewById(R.id.buttonInventory).setOnClickListener(v -> showInventory());
         findViewById(R.id.buttonNewGame).setOnClickListener(v -> newGame());
@@ -75,32 +86,17 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void loadUser() {
-        api.getUser(userId).enqueue(new Callback<User>() {
-            public void onResponse(Call<User> call, Response<User> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    User user = response.body();
-                    textUser.setText("Usuari: " + username + "\nECTS: " + user.getEcts()
-                            + "\nNivell actual: " + user.getNivellActual());
-                }
-                showResponse("GET usuari", response);
-            }
-
-            public void onFailure(Call<User> call, Throwable t) {
-                showFailure("GET usuari", t);
+        enqueue(api.getUser(userId), "GET usuari", response -> {
+            if (response.isSuccessful() && response.body() != null) {
+                User user = response.body();
+                textUser.setText("Usuari: " + username + "\nECTS: " + user.getEcts()
+                        + "\nNivell actual: " + user.getNivellActual());
             }
         });
     }
 
     private void listShop() {
-        api.getShopItems().enqueue(new Callback<List<Item>>() {
-            public void onResponse(Call<List<Item>> call, Response<List<Item>> response) {
-                showResponse("GET tienda", response);
-            }
-
-            public void onFailure(Call<List<Item>> call, Throwable t) {
-                showFailure("GET tienda", t);
-            }
-        });
+        enqueue(api.getShopItems(), "GET tienda");
     }
 
     private void buyItem() {
@@ -110,17 +106,8 @@ public class HomeActivity extends AppCompatActivity {
             textResponses.setText("ItemId obligatori\n\n" + oldText);
             return;
         }
-        api.buyItem(userId, new InventoryRequest(itemId, 1)).enqueue(new Callback<InventoryItem>() {
-            public void onResponse(Call<InventoryItem> call, Response<InventoryItem> response) {
-                showResponse("POST comprar", response);
-                loadUser();
-                showInventory();
-            }
-
-            public void onFailure(Call<InventoryItem> call, Throwable t) {
-                showFailure("POST comprar", t);
-            }
-        });
+        enqueue(api.buyItem(userId, new InventoryRequest(itemId, 1)), "POST comprar",
+                response -> refreshInventory());
     }
 
     private void returnItem() {
@@ -130,69 +117,92 @@ public class HomeActivity extends AppCompatActivity {
             textResponses.setText("ItemId obligatori\n\n" + oldText);
             return;
         }
-        api.returnItem(userId, itemId).enqueue(new Callback<InventoryItem>() {
-            public void onResponse(Call<InventoryItem> call, Response<InventoryItem> response) {
-                showResponse("DELETE retornar", response);
-                loadUser();
-                showInventory();
-            }
-
-            public void onFailure(Call<InventoryItem> call, Throwable t) {
-                showFailure("DELETE retornar", t);
-            }
-        });
+        enqueue(api.returnItem(userId, itemId), "DELETE retornar", response -> refreshInventory());
     }
 
     private void setLevel() {
         int ordre = Integer.parseInt(spinnerLevels.getSelectedItem().toString());
-        api.updateLevel(userId, new LevelRequest(ordre)).enqueue(new Callback<User>() {
-            public void onResponse(Call<User> call, Response<User> response) {
-                showResponse("PUT nivell " + ordre, response);
-                if (response.isSuccessful()) {
-                    loadUser();
-                }
-            }
-
-            public void onFailure(Call<User> call, Throwable t) {
-                showFailure("PUT nivell", t);
+        enqueue(api.updateLevel(userId, new LevelRequest(ordre)), "PUT nivell " + ordre, response -> {
+            if (response.isSuccessful()) {
+                loadUser();
             }
         });
     }
 
     private void showInventory() {
-        api.getInventory(userId).enqueue(new Callback<List<InventoryItem>>() {
-            public void onResponse(Call<List<InventoryItem>> call, Response<List<InventoryItem>> response) {
-                showResponse("GET inventari", response);
+        enqueue(api.getInventory(userId), "GET inventari");
+    }
+
+    private void refreshInventory() {
+        loadUser();
+        showInventory();
+    }
+
+    private void newGame() {
+        enqueue(api.createGame(new GameRequest(userId)), "POST partida");
+    }
+
+    private <T> void enqueue(Call<T> call, String label) {
+        enqueue(call, label, null);
+    }
+
+    private <T> void enqueue(Call<T> call, String label, Consumer<Response<T>> afterResponse) {
+        if (pendingRequests++ == 0) {
+            setLoading(true);
+        }
+        call.enqueue(new Callback<T>() {
+            @Override
+            public void onResponse(Call<T> call, Response<T> response) {
+                try {
+                    if (!isFinishing() && !isDestroyed()) {
+                        showResponse(label, response);
+                        if (afterResponse != null) {
+                            afterResponse.accept(response);
+                        }
+                    }
+                } finally {
+                    requestFinished();
+                }
             }
 
-            public void onFailure(Call<List<InventoryItem>> call, Throwable t) {
-                showFailure("GET inventari", t);
+            @Override
+            public void onFailure(Call<T> call, Throwable error) {
+                try {
+                    if (!isFinishing() && !isDestroyed()) {
+                        showFailure(label, error);
+                    }
+                } finally {
+                    requestFinished();
+                }
             }
         });
     }
 
-    private void newGame() {
-        api.createGame(new GameRequest(userId)).enqueue(new Callback<GameSession>() {
-            public void onResponse(Call<GameSession> call, Response<GameSession> response) {
-                showResponse("POST partida", response);
-            }
+    private void requestFinished() {
+        if (--pendingRequests == 0 && !isFinishing() && !isDestroyed()) {
+            setLoading(false);
+        }
+    }
 
-            public void onFailure(Call<GameSession> call, Throwable t) {
-                showFailure("POST partida", t);
-            }
-        });
+    private void setLoading(boolean loading) {
+        requestProgress.setVisibility(loading ? View.VISIBLE : View.INVISIBLE);
+        listShopButton.setEnabled(!loading);
+        buyItemButton.setEnabled(!loading);
+        returnItemButton.setEnabled(!loading);
     }
 
     private void showResponse(String label, Response<?> response) {
         String body;
         if (response.isSuccessful()) {
             body = new Gson().toJson(response.body());
-        } else {
+        } else if (response.errorBody() != null) {
             try {
                 body = response.errorBody().string();
             } catch (IOException e) {
                 body = e.getMessage();
             }
+        } else {
+            body = response.message();
         }
         String oldText = textResponses.getText().toString();
         textResponses.setText(label + " HTTP " + response.code() + "\n" + body + "\n\n" + oldText);
