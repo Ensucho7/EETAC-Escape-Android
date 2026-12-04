@@ -108,6 +108,7 @@ public class MainActivity extends AppCompatActivity {
         intent.putExtra("userId", user.getId());
         intent.putExtra("username", user.getUsername());
         startActivity(intent);
+        finish();
     }
 
     private void showResponse(String label, Response<?> response) {

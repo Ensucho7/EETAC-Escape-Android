@@ -2,6 +2,13 @@ plugins {
     id 'com.android.application'
 }
 
+def localProps = new Properties()
+def localFile = rootProject.file('local.properties')
+if (localFile.exists()) {
+    localFile.withInputStream { localProps.load(it) }
+}
+def apiUrl = localProps.getProperty('api.url', 'http://10.0.2.2:8080/dsaApp/')
+
 android {
     namespace 'edu.estudiantat.upc.EETACEscape'
     compileSdk 36
@@ -14,6 +21,11 @@ android {
         versionName "1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField "String", "API_URL", "\"${apiUrl}\""
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     buildTypes {

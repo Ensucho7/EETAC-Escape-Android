@@ -4,7 +4,7 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 public class RetrofitClient {
-    private static final String BASE_URL = "https://dsa1.upc.edu/dsaApp/";
+    private static final String BASE_URL = BuildConfig.API_URL;
     private static ApiService apiService;
 
     public static ApiService getApiService() {
