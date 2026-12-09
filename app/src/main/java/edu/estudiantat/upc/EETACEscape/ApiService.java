@@ -35,6 +35,12 @@ public interface ApiService {
     @PUT("users/{id}/level")
     Call<User> updateLevel(@Path("id") String id, @Body LevelRequest request);
 
+    @GET("levels")
+    Call<List<Level>> getLevels();
+
+    @GET("ranking")
+    Call<List<GameSession>> getRanking();
+
     @POST("games")
     Call<GameSession> createGame(@Body GameRequest request);
 }
