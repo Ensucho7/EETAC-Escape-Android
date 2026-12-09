@@ -5,6 +5,7 @@ import retrofit2.http.Body;
 import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.POST;
+import retrofit2.http.PATCH;
 import retrofit2.http.PUT;
 import retrofit2.http.Path;
 
@@ -40,6 +41,18 @@ public interface ApiService {
 
     @GET("ranking")
     Call<List<GameSession>> getRanking();
+
+    @GET("levels/{id}/hints")
+    Call<List<Hint>> getHints(@Path("id") String id);
+
+    @GET("users/{id}/games")
+    Call<List<GameSession>> getUserGames(@Path("id") String id);
+
+    @GET("games/{id}")
+    Call<GameSession> getGame(@Path("id") String id);
+
+    @PATCH("games/{id}")
+    Call<GameSession> updateGame(@Path("id") String id, @Body GameUpdateRequest request);
 
     @POST("games")
     Call<GameSession> createGame(@Body GameRequest request);

@@ -8,6 +8,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -26,13 +27,13 @@ import retrofit2.Response;
 public class HomeActivity extends AppCompatActivity {
     private ApiService api;
     private String userId;
-    private String username;
     private TextView textUser, textResponses, listTitle;
     private ProgressBar requestProgress;
     private ListAdapter adapter;
     private View[] actions;
     private int pendingRequests;
     private int currentLevel;
+    private boolean sessionValid;
     private final Map<String, Item> catalog = new HashMap<>();
 
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -46,8 +47,7 @@ public class HomeActivity extends AppCompatActivity {
         });
         SharedPreferences prefs = getSharedPreferences("session", MODE_PRIVATE);
         userId = prefs.getString("userId", "");
-        username = prefs.getString("username", "");
-        if (userId.isEmpty()) { logout(); return; }
+        if (userId == null || userId.trim().isEmpty()) { logout(); return; }
         api = RetrofitClient.getApiService();
         textUser = findViewById(R.id.textUser);
         textResponses = findViewById(R.id.textResponses);
@@ -59,21 +59,32 @@ public class HomeActivity extends AppCompatActivity {
         adapter = new ListAdapter();
         recycler.setAdapter(adapter);
         actions = new View[]{findViewById(R.id.buttonListShop), findViewById(R.id.buttonInventory),
-                findViewById(R.id.buttonLevels), findViewById(R.id.buttonRanking), findViewById(R.id.buttonNewGame)};
+                findViewById(R.id.buttonLevels), findViewById(R.id.buttonRanking), findViewById(R.id.buttonNewGame), findViewById(R.id.buttonHistory)};
         actions[0].setOnClickListener(v -> listShop());
         actions[1].setOnClickListener(v -> showInventory());
         actions[2].setOnClickListener(v -> showLevels());
         actions[3].setOnClickListener(v -> showRanking());
         actions[4].setOnClickListener(v -> newGame());
+        actions[5].setOnClickListener(v -> showHistory());
         findViewById(R.id.buttonLogout).setOnClickListener(v -> logout());
-        loadUser();
-        listShop();
+        validateSession();
     }
 
+    private void validateSession() {
+        enqueue(api.getUser(userId), "Sessió", user -> {
+            if (!userId.equals(user.getId())) { logout(); return; }
+            sessionValid = true;
+            showUser(user);
+            listShop();
+        });
+    }
+    private void showUser(User user) {
+        currentLevel = user.getNivellActual();
+        textUser.setText("Usuari: " + user.getUsername() + "\nECTS: " + user.getEcts() + "\nNivell actual: " + currentLevel);
+    }
     private void loadUser() {
         enqueue(api.getUser(userId), "Perfil", user -> {
-            currentLevel = user.getNivellActual();
-            textUser.setText("Usuari: " + user.getUsername() + "\nECTS: " + user.getEcts() + "\nNivell actual: " + currentLevel);
+            showUser(user);
         });
     }
     private void openList(String title) {
@@ -132,7 +143,25 @@ public class HomeActivity extends AppCompatActivity {
             for (Level level : levels) {
                 String detail = level.getAssignatura() + "\nRecompensa: " + level.getRecompensaEcts() + " ECTS";
                 if (level.getOrdre() == currentLevel) detail += "\nNivell actual";
-                rows.add(new ListAdapter.Row(level.getOrdre() + ". " + level.getNom(), detail, "Seleccionar", () -> setLevel(level)));
+                rows.add(new ListAdapter.Row(level.getOrdre() + ". " + level.getNom(), detail, "Opcions", () -> levelOptions(level)));
+            }
+            display(rows);
+        });
+    }
+    private void levelOptions(Level level) {
+        if (pendingRequests != 0 || !sessionValid) return;
+        new AlertDialog.Builder(this).setTitle(level.getNom())
+                .setItems(new String[]{"Seleccionar nivell", "Consultar pistes"}, (dialog, which) -> {
+                    if (which == 0) setLevel(level);
+                    else showHints(level);
+                }).setNegativeButton("Cancel·lar", null).show();
+    }
+    private void showHints(Level level) {
+        openList("Pistes: " + level.getNom());
+        enqueue(api.getHints(level.getId()), "Pistes", hints -> {
+            List<ListAdapter.Row> rows = new ArrayList<>();
+            for (Hint hint : hints) {
+                rows.add(new ListAdapter.Row(hint.getText(), "Cost: " + hint.getCost() + " ECTS", "", null));
             }
             display(rows);
         });
@@ -156,8 +185,38 @@ public class HomeActivity extends AppCompatActivity {
             display(rows);
         });
     }
+    private void showHistory() {
+        openList("Les meves partides");
+        enqueue(api.getUserGames(userId), "Partides", games -> {
+            List<ListAdapter.Row> rows = new ArrayList<>();
+            for (GameSession game : games) {
+                rows.add(new ListAdapter.Row(game.getData(), gameSummary(game), "Detall", () -> showGame(game.getId())));
+            }
+            display(rows);
+        });
+    }
+    private String gameSummary(GameSession game) {
+        return (game.isCompletat() ? "Completada" : "En curs") + " · " + game.getPuntuacio()
+                + " punts · " + game.getTempsEmprat() + " s";
+    }
+    private void showGame(String id) {
+        if (!sessionValid || pendingRequests != 0) return;
+        enqueue(api.getGame(id), "Partida", game -> {
+            if (!userId.equals(game.getUserId())) {
+                textResponses.setText("Partida no disponible");
+                return;
+            }
+            new AlertDialog.Builder(this).setTitle("Partida: " + game.getData())
+                    .setMessage(gameSummary(game) + "\nErrors: " + game.getErrors()
+                            + "\nPistes usades: " + game.getPistesUsades())
+                    .setPositiveButton("Tancar", null).show();
+        });
+    }
     private void newGame() {
-        enqueue(api.createGame(new GameRequest(userId)), "Partida", game -> textResponses.setText("Partida creada: " + game.getId()));
+        if (!sessionValid || pendingRequests != 0) return;
+        new AlertDialog.Builder(this).setTitle("Començar joc")
+                .setMessage("La connexió amb Unity encara no està disponible.")
+                .setPositiveButton("D'acord", null).show();
     }
     private <T> void enqueue(Call<T> call, String label, Consumer<T> success) {
         if (pendingRequests++ == 0) setLoading(true);
@@ -166,6 +225,8 @@ public class HomeActivity extends AppCompatActivity {
                 try {
                     if (isFinishing() || isDestroyed()) return;
                     if (response.isSuccessful() && response.body() != null) success.accept(response.body());
+                    else if (response.code() == 401 ||
+                            ((label.equals("Sessió") || label.equals("Perfil")) && response.code() == 404)) logout();
                     else textResponses.setText(label + ": HTTP " + response.code());
                 } finally { requestFinished(); }
             }
@@ -181,8 +242,8 @@ public class HomeActivity extends AppCompatActivity {
     }
     private void setLoading(boolean loading) {
         requestProgress.setVisibility(loading ? View.VISIBLE : View.INVISIBLE);
-        for (View action : actions) action.setEnabled(!loading);
-        adapter.setEnabled(!loading);
+        for (View action : actions) action.setEnabled(!loading && sessionValid);
+        adapter.setEnabled(!loading && sessionValid);
     }
     private void logout() {
         getSharedPreferences("session", MODE_PRIVATE).edit().clear().apply();
