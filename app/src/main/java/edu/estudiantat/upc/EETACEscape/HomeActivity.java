@@ -4,23 +4,21 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.ArrayAdapter;
-import android.widget.EditText;
 import android.widget.ProgressBar;
-import android.widget.Spinner;
 import android.widget.TextView;
-
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-
-import com.google.gson.Gson;
-
-import java.io.IOException;
+import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
-
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -29,196 +27,167 @@ public class HomeActivity extends AppCompatActivity {
     private ApiService api;
     private String userId;
     private String username;
-    private TextView textUser;
-    private TextView textResponses;
-    private Spinner spinnerLevels;
-    private EditText editItemId;
+    private TextView textUser, textResponses, listTitle;
     private ProgressBar requestProgress;
-    private View listShopButton;
-    private View buyItemButton;
-    private View returnItemButton;
+    private ListAdapter adapter;
+    private View[] actions;
     private int pendingRequests;
+    private int currentLevel;
+    private final Map<String, Item> catalog = new HashMap<>();
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_home);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
-
         SharedPreferences prefs = getSharedPreferences("session", MODE_PRIVATE);
         userId = prefs.getString("userId", "");
         username = prefs.getString("username", "");
-        if (userId.equals("")) {
-            startActivity(new Intent(this, MainActivity.class));
-            finish();
-            return;
-        }
-
+        if (userId.isEmpty()) { logout(); return; }
         api = RetrofitClient.getApiService();
         textUser = findViewById(R.id.textUser);
         textResponses = findViewById(R.id.textResponses);
-        spinnerLevels = findViewById(R.id.spinnerLevels);
-
-        String[] levels = {"1", "2", "3", "4", "5", "6"};
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, levels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerLevels.setAdapter(adapter);
-        editItemId = findViewById(R.id.editItemId);
+        listTitle = findViewById(R.id.listTitle);
         requestProgress = findViewById(R.id.requestProgress);
-        listShopButton = findViewById(R.id.buttonListShop);
-        buyItemButton = findViewById(R.id.buttonBuyItem);
-        returnItemButton = findViewById(R.id.buttonReturnItem);
-
-        listShopButton.setOnClickListener(v -> listShop());
-        buyItemButton.setOnClickListener(v -> buyItem());
-        returnItemButton.setOnClickListener(v -> returnItem());
-        findViewById(R.id.buttonSetLevel).setOnClickListener(v -> setLevel());
-        findViewById(R.id.buttonInventory).setOnClickListener(v -> showInventory());
-        findViewById(R.id.buttonNewGame).setOnClickListener(v -> newGame());
+        RecyclerView recycler = findViewById(R.id.recyclerList);
+        recycler.setLayoutManager(new LinearLayoutManager(this));
+        recycler.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
+        adapter = new ListAdapter();
+        recycler.setAdapter(adapter);
+        actions = new View[]{findViewById(R.id.buttonListShop), findViewById(R.id.buttonInventory),
+                findViewById(R.id.buttonLevels), findViewById(R.id.buttonRanking), findViewById(R.id.buttonNewGame)};
+        actions[0].setOnClickListener(v -> listShop());
+        actions[1].setOnClickListener(v -> showInventory());
+        actions[2].setOnClickListener(v -> showLevels());
+        actions[3].setOnClickListener(v -> showRanking());
+        actions[4].setOnClickListener(v -> newGame());
         findViewById(R.id.buttonLogout).setOnClickListener(v -> logout());
-
         loadUser();
+        listShop();
     }
 
     private void loadUser() {
-        enqueue(api.getUser(userId), "GET usuari", response -> {
-            if (response.isSuccessful() && response.body() != null) {
-                User user = response.body();
-                textUser.setText("Usuari: " + username + "\nECTS: " + user.getEcts()
-                        + "\nNivell actual: " + user.getNivellActual());
-            }
+        enqueue(api.getUser(userId), "Perfil", user -> {
+            currentLevel = user.getNivellActual();
+            textUser.setText("Usuari: " + user.getUsername() + "\nECTS: " + user.getEcts() + "\nNivell actual: " + currentLevel);
         });
     }
-
+    private void openList(String title) {
+        listTitle.setText(title);
+        textResponses.setText("");
+        adapter.setRows(new ArrayList<>());
+    }
+    private void display(List<ListAdapter.Row> rows) {
+        adapter.setRows(rows);
+        textResponses.setText(rows.isEmpty() ? "No hi ha elements" : "");
+    }
     private void listShop() {
-        enqueue(api.getShopItems(), "GET tienda");
-    }
-
-    private void buyItem() {
-        String itemId = editItemId.getText().toString();
-        if (itemId.equals("")) {
-            String oldText = textResponses.getText().toString();
-            textResponses.setText("ItemId obligatori\n\n" + oldText);
-            return;
-        }
-        enqueue(api.buyItem(userId, new InventoryRequest(itemId, 1)), "POST comprar",
-                response -> refreshInventory());
-    }
-
-    private void returnItem() {
-        String itemId = editItemId.getText().toString();
-        if (itemId.equals("")) {
-            String oldText = textResponses.getText().toString();
-            textResponses.setText("ItemId obligatori\n\n" + oldText);
-            return;
-        }
-        enqueue(api.returnItem(userId, itemId), "DELETE retornar", response -> refreshInventory());
-    }
-
-    private void setLevel() {
-        int ordre = Integer.parseInt(spinnerLevels.getSelectedItem().toString());
-        enqueue(api.updateLevel(userId, new LevelRequest(ordre)), "PUT nivell " + ordre, response -> {
-            if (response.isSuccessful()) {
-                loadUser();
+        openList("Botiga");
+        enqueue(api.getShopItems(), "Botiga", items -> {
+            List<ListAdapter.Row> rows = new ArrayList<>();
+            catalog.clear();
+            for (Item item : items) {
+                catalog.put(item.getId(), item);
+                rows.add(new ListAdapter.Row(item.getNom(), item.getDescripcio() + "\n" + item.getPreu() + " ECTS", "Comprar", () -> buyItem(item.getId())));
             }
+            display(rows);
         });
     }
-
+    private void buyItem(String id) {
+        if (pendingRequests != 0) return;
+        enqueue(api.buyItem(userId, new InventoryRequest(id, 1)), "Compra", item -> {
+            loadUser();
+            textResponses.setText("Compra realitzada");
+        });
+    }
     private void showInventory() {
-        enqueue(api.getInventory(userId), "GET inventari");
-    }
-
-    private void refreshInventory() {
-        loadUser();
-        showInventory();
-    }
-
-    private void newGame() {
-        enqueue(api.createGame(new GameRequest(userId)), "POST partida");
-    }
-
-    private <T> void enqueue(Call<T> call, String label) {
-        enqueue(call, label, null);
-    }
-
-    private <T> void enqueue(Call<T> call, String label, Consumer<Response<T>> afterResponse) {
-        if (pendingRequests++ == 0) {
-            setLoading(true);
-        }
-        call.enqueue(new Callback<T>() {
-            @Override
-            public void onResponse(Call<T> call, Response<T> response) {
-                try {
-                    if (!isFinishing() && !isDestroyed()) {
-                        showResponse(label, response);
-                        if (afterResponse != null) {
-                            afterResponse.accept(response);
-                        }
-                    }
-                } finally {
-                    requestFinished();
+        openList("Inventari");
+        enqueue(api.getShopItems(), "Objectes", items -> {
+            catalog.clear();
+            for (Item item : items) catalog.put(item.getId(), item);
+            enqueue(api.getInventory(userId), "Inventari", inventory -> {
+                List<ListAdapter.Row> rows = new ArrayList<>();
+                for (InventoryItem item : inventory) {
+                    Item info = catalog.get(item.getItemId());
+                    String name = info == null ? item.getItemId() : info.getNom();
+                    rows.add(new ListAdapter.Row(name, "Quantitat: " + item.getQuantitat(), "Retornar", () -> returnItem(item.getItemId())));
                 }
+                display(rows);
+            });
+        });
+    }
+    private void returnItem(String id) {
+        if (pendingRequests != 0) return;
+        enqueue(api.returnItem(userId, id), "Retorn", item -> { loadUser(); showInventory(); });
+    }
+    private void showLevels() {
+        openList("Nivells");
+        enqueue(api.getLevels(), "Nivells", levels -> {
+            levels.sort((a,b) -> Integer.compare(a.getOrdre(), b.getOrdre()));
+            List<ListAdapter.Row> rows = new ArrayList<>();
+            for (Level level : levels) {
+                String detail = level.getAssignatura() + "\nRecompensa: " + level.getRecompensaEcts() + " ECTS";
+                if (level.getOrdre() == currentLevel) detail += "\nNivell actual";
+                rows.add(new ListAdapter.Row(level.getOrdre() + ". " + level.getNom(), detail, "Seleccionar", () -> setLevel(level)));
             }
-
-            @Override
-            public void onFailure(Call<T> call, Throwable error) {
+            display(rows);
+        });
+    }
+    private void setLevel(Level level) {
+        if (pendingRequests != 0) return;
+        enqueue(api.updateLevel(userId, new LevelRequest(level.getOrdre())), "Canvi de nivell", user -> {
+            currentLevel = user.getNivellActual();
+            loadUser();
+            showLevels();
+        });
+    }
+    private void showRanking() {
+        openList("Rànquing");
+        enqueue(api.getRanking(), "Rànquing", games -> {
+            List<ListAdapter.Row> rows = new ArrayList<>();
+            int position = 1;
+            for (GameSession game : games) {
+                rows.add(new ListAdapter.Row(position++ + ". " + game.getUserId(), game.getPuntuacio() + " punts · " + game.getTempsEmprat() + " s", "", null));
+            }
+            display(rows);
+        });
+    }
+    private void newGame() {
+        enqueue(api.createGame(new GameRequest(userId)), "Partida", game -> textResponses.setText("Partida creada: " + game.getId()));
+    }
+    private <T> void enqueue(Call<T> call, String label, Consumer<T> success) {
+        if (pendingRequests++ == 0) setLoading(true);
+        call.enqueue(new Callback<T>() {
+            @Override public void onResponse(Call<T> call, Response<T> response) {
                 try {
-                    if (!isFinishing() && !isDestroyed()) {
-                        showFailure(label, error);
-                    }
-                } finally {
-                    requestFinished();
-                }
+                    if (isFinishing() || isDestroyed()) return;
+                    if (response.isSuccessful() && response.body() != null) success.accept(response.body());
+                    else textResponses.setText(label + ": HTTP " + response.code());
+                } finally { requestFinished(); }
+            }
+            @Override public void onFailure(Call<T> call, Throwable error) {
+                try {
+                    if (!isFinishing() && !isDestroyed()) textResponses.setText(label + ": error de connexió");
+                } finally { requestFinished(); }
             }
         });
     }
-
     private void requestFinished() {
-        if (--pendingRequests == 0 && !isFinishing() && !isDestroyed()) {
-            setLoading(false);
-        }
+        if (--pendingRequests == 0 && !isFinishing() && !isDestroyed()) setLoading(false);
     }
-
     private void setLoading(boolean loading) {
         requestProgress.setVisibility(loading ? View.VISIBLE : View.INVISIBLE);
-        listShopButton.setEnabled(!loading);
-        buyItemButton.setEnabled(!loading);
-        returnItemButton.setEnabled(!loading);
+        for (View action : actions) action.setEnabled(!loading);
+        adapter.setEnabled(!loading);
     }
-
-    private void showResponse(String label, Response<?> response) {
-        String body;
-        if (response.isSuccessful()) {
-            body = new Gson().toJson(response.body());
-        } else if (response.errorBody() != null) {
-            try {
-                body = response.errorBody().string();
-            } catch (IOException e) {
-                body = e.getMessage();
-            }
-        } else {
-            body = response.message();
-        }
-        String oldText = textResponses.getText().toString();
-        textResponses.setText(label + " HTTP " + response.code() + "\n" + body + "\n\n" + oldText);
-    }
-
-    private void showFailure(String label, Throwable t) {
-        String oldText = textResponses.getText().toString();
-        textResponses.setText(label + " error: " + t.getMessage() + "\n\n" + oldText);
-    }
-
     private void logout() {
-        SharedPreferences prefs = getSharedPreferences("session", MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
-        editor.clear();
-        editor.apply();
+        getSharedPreferences("session", MODE_PRIVATE).edit().clear().apply();
         Intent intent = new Intent(this, MainActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
     }
