@@ -39,6 +39,9 @@ public interface ApiService {
     @GET("levels")
     Call<List<Level>> getLevels();
 
+    @GET("levels/{id}")
+    Call<Level> getLevel(@Path("id") String id);
+
     @GET("ranking")
     Call<List<GameSession>> getRanking();
 
