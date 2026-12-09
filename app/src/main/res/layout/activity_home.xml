@@ -10,12 +10,13 @@
         <Button android:id="@+id/buttonLevels" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Nivells" android:textAllCaps="false"/>
         <Button android:id="@+id/buttonRanking" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Rànquing" android:textAllCaps="false"/>
     </LinearLayout>
+    <Button android:id="@+id/buttonHistory" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Les meves partides" android:textAllCaps="false"/>
     <ProgressBar android:id="@+id/requestProgress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:indeterminate="true" android:visibility="invisible"/>
     <TextView android:id="@+id/listTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="12dp" android:textSize="20sp" android:textStyle="bold"/>
     <TextView android:id="@+id/textResponses" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="12dp" android:maxLines="4"/>
     <androidx.recyclerview.widget.RecyclerView android:id="@+id/recyclerList" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-        <Button android:id="@+id/buttonNewGame" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Nova partida" android:textAllCaps="false"/>
+        <Button android:id="@+id/buttonNewGame" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Començar joc" android:textAllCaps="false"/>
         <Button android:id="@+id/buttonLogout" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Tancar sessió" android:textAllCaps="false"/>
     </LinearLayout>
 </LinearLayout>
