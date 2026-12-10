@@ -416,7 +416,9 @@ public class HomeActivity extends AppCompatActivity {
             sv.setStation(Ui.STATIONS[i], has ? StationView.DONE : StationView.LOCKED);
             if (!has) sv.setAlpha(0.45f);
             slot.addView(sv, new LinearLayout.LayoutParams(dp(30), dp(30)));
-            slot.addView(text(Ui.STATIONS[i], R.style.Label));
+            TextView code = text(Ui.STATIONS[i], R.style.Label);
+            code.setGravity(Gravity.CENTER_HORIZONTAL);
+            slot.addView(code);
             slot.setContentDescription("Fragment " + Ui.STATIONS[i] + (has ? ": obtingut" : ": pendent"));
             slots.addView(slot, weight());
         }
@@ -500,6 +502,7 @@ public class HomeActivity extends AppCompatActivity {
             col.addView(n);
             TextView pts = text(Ui.number(g.getPuntuacio()) + " pts", R.style.Label);
             pts.setTextColor(ContextCompat.getColor(this, medals[place]));
+            pts.setGravity(Gravity.CENTER_HORIZONTAL);
             col.addView(pts);
             TextView block = text(String.valueOf(place + 1), R.style.Display_L);
             block.setTextSize(44);
