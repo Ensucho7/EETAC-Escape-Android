@@ -48,6 +48,9 @@ public interface ApiService {
     @GET("levels/{id}/hints")
     Call<List<Hint>> getHints(@Path("id") String id);
 
+    @POST("users/{id}/hints/{hintId}")
+    Call<Hint> useHint(@Path("id") String id, @Path("hintId") String hintId);
+
     @GET("users/{id}/games")
     Call<List<GameSession>> getUserGames(@Path("id") String id);
 

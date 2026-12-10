@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Tokens del disseny de Figma (col·lecció «Tema», mode Clar · Blau) -->
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="launcher_bg">#EEF5FF</color>
+    <color name="bg">#FFFFFF</color>
+    <color name="surface">#F7F9FC</color>
+    <color name="tint">#EEF5FF</color>
+    <color name="line">#E6EAF0</color>
+    <color name="ink">#0D1117</color>
+    <color name="muted">#6A7383</color>
+    <color name="accent">#0B84FF</color>
+    <color name="accent_strong">#0066D6</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="success">#1F9D55</color>
+    <color name="danger">#E5484D</color>
+    <color name="gold">#F5B400</color>
+    <color name="silver">#A7B0BE</color>
+    <color name="bronze">#D08A4B</color>
 </resources>

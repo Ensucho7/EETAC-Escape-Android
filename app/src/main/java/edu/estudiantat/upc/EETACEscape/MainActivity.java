@@ -14,9 +14,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.google.gson.Gson;
-
-import java.io.IOException;
+import androidx.core.content.ContextCompat;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -29,6 +27,8 @@ public class MainActivity extends AppCompatActivity {
     private ProgressBar progressBar;
     private TextView textStatus;
     private ApiService api;
+    private boolean registering;
+    private TextView tabLogin, tabRegister;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,15 +48,33 @@ public class MainActivity extends AppCompatActivity {
         textStatus = findViewById(R.id.textStatus);
         api = RetrofitClient.getApiService();
 
-        findViewById(R.id.buttonLogin).setOnClickListener(v -> login());
-        findViewById(R.id.buttonRegister).setOnClickListener(v -> register());
+        ((TextView) findViewById(R.id.brand)).setText(Ui.wordmark(this));
+        tabLogin = findViewById(R.id.tabLogin);
+        tabRegister = findViewById(R.id.tabRegister);
+        tabLogin.setOnClickListener(v -> setMode(false));
+        tabRegister.setOnClickListener(v -> setMode(true));
+        findViewById(R.id.buttonSubmit).setOnClickListener(v -> { if (registering) register(); else login(); });
+    }
+
+    private void setMode(boolean register) {
+        registering = register;
+        tabLogin.setBackgroundResource(register ? 0 : R.drawable.bg_tab_on);
+        tabRegister.setBackgroundResource(register ? R.drawable.bg_tab_on : 0);
+        tabLogin.setTextColor(ContextCompat.getColor(this, register ? R.color.muted : R.color.ink));
+        tabRegister.setTextColor(ContextCompat.getColor(this, register ? R.color.ink : R.color.muted));
+        ((TextView) findViewById(R.id.formTitle)).setText(register ? "Comença la carrera" : "Hola de nou");
+        ((TextView) findViewById(R.id.formLead)).setText(register
+                ? "Crea un usuari. Començaràs amb ECTS per a la botiga." : "Entra amb el teu usuari del joc.");
+        ((TextView) findViewById(R.id.buttonSubmit)).setText(register ? "Crea el compte  →" : "Entra  →");
+        findViewById(R.id.emailGroup).setVisibility(register ? View.VISIBLE : View.GONE);
+        textStatus.setText("");
     }
 
     private void login() {
         String username = editUsername.getText().toString();
         String password = editPassword.getText().toString();
         if (username.equals("") || password.equals("")) {
-            textStatus.setText("username i password obligatoris");
+            textStatus.setText("Introdueix l'usuari i la contrasenya.");
             return;
         }
         progressBar.setVisibility(View.VISIBLE);
@@ -79,7 +97,7 @@ public class MainActivity extends AppCompatActivity {
         String password = editPassword.getText().toString();
         String email = editEmail.getText().toString();
         if (username.equals("") || password.equals("")) {
-            textStatus.setText("username i password obligatoris");
+            textStatus.setText("Introdueix l'usuari i la contrasenya.");
             return;
         }
         progressBar.setVisibility(View.VISIBLE);
@@ -112,22 +130,16 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showResponse(String label, Response<?> response) {
-        String body;
-        if (response.isSuccessful()) {
-            body = new Gson().toJson(response.body());
-        } else {
-            try {
-                body = response.errorBody().string();
-            } catch (IOException e) {
-                body = e.getMessage();
-            }
-        }
-        textStatus.setText(label + " HTTP " + response.code() + "\n" + body);
-        progressBar.setVisibility(View.GONE);
+        progressBar.setVisibility(View.INVISIBLE);
+        if (response.isSuccessful()) { textStatus.setText(""); return; }
+        int code = response.code();
+        if (label.equals("Login") && (code == 401 || code == 404)) textStatus.setText("Usuari o contrasenya incorrectes.");
+        else if (label.equals("Registre") && code == 409) textStatus.setText("Aquest usuari ja existeix.");
+        else textStatus.setText(label + ": error " + code + ".");
     }
 
     private void showFailure(String label, Throwable t) {
-        textStatus.setText(label + " error: " + t.getMessage());
-        progressBar.setVisibility(View.GONE);
+        textStatus.setText("No s'ha pogut connectar amb el servidor.");
+        progressBar.setVisibility(View.INVISIBLE);
     }
 }

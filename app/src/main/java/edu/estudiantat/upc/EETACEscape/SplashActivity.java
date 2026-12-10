@@ -21,6 +21,7 @@ public class SplashActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
+        ((android.widget.TextView) findViewById(R.id.splashWordmark)).setText(Ui.wordmark(this));
         startTime = System.currentTimeMillis();
 
         SharedPreferences prefs = getSharedPreferences("session", MODE_PRIVATE);
