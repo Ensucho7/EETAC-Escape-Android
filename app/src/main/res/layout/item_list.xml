@@ -1,11 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:orientation="horizontal" android:gravity="center_vertical" android:padding="12dp"
-    android:minHeight="72dp">
-    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
-        <TextView android:id="@+id/rowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="17sp" android:textStyle="bold"/>
-        <TextView android:id="@+id/rowDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp"/>
+<LinearLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:layout_marginBottom="12dp"
+  android:orientation="vertical"
+  android:background="@drawable/escape_panel"
+  android:padding="16dp">
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
+    <FrameLayout
+      android:layout_width="76dp"
+      android:layout_height="76dp"
+      android:layout_marginEnd="14dp">
+      <ImageView
+        android:id="@+id/rowImage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no" />
+      <TextView
+        android:id="@+id/rowBadge"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:textColor="#FFBC64"
+        android:textStyle="bold"
+        android:textSize="28sp"
+        android:background="@drawable/escape_field"
+        android:visibility="gone" />
+    </FrameLayout>
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_weight="1"
+      android:layout_height="wrap_content"
+      android:orientation="vertical">
+      <TextView
+        android:id="@+id/rowTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#F2F6FD"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:fontFamily="sans-serif-condensed" />
+      <TextView
+        android:id="@+id/rowDetail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textColor="#A9B8CB"
+        android:textSize="13sp"
+        android:lineSpacingExtra="3dp" />
     </LinearLayout>
-    <Button android:id="@+id/rowAction" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"/>
+  </LinearLayout>
+  <com.google.android.material.button.MaterialButton
+    android:id="@+id/rowAction"
+    style="@style/EscapeButton"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:layout_marginTop="12dp" />
 </LinearLayout>

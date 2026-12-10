@@ -12,7 +12,6 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
@@ -55,7 +54,6 @@ public class HomeActivity extends AppCompatActivity {
         requestProgress = findViewById(R.id.requestProgress);
         RecyclerView recycler = findViewById(R.id.recyclerList);
         recycler.setLayoutManager(new LinearLayoutManager(this));
-        recycler.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
         adapter = new ListAdapter();
         recycler.setAdapter(adapter);
         actions = new View[]{findViewById(R.id.buttonListShop), findViewById(R.id.buttonInventory),
@@ -80,7 +78,7 @@ public class HomeActivity extends AppCompatActivity {
     }
     private void showUser(User user) {
         currentLevel = user.getNivellActual();
-        textUser.setText("Usuari: " + user.getUsername() + "\nECTS: " + user.getEcts() + "\nNivell actual: " + currentLevel);
+        textUser.setText(user.getUsername() + "\n◈ " + user.getEcts() + " ECTS     ·     Nivell " + currentLevel + " / 6");
     }
     private void loadUser() {
         enqueue(api.getUser(userId), "Perfil", user -> {
@@ -103,7 +101,7 @@ public class HomeActivity extends AppCompatActivity {
             catalog.clear();
             for (Item item : items) {
                 catalog.put(item.getId(), item);
-                rows.add(new ListAdapter.Row(item.getNom(), item.getDescripcio() + "\n" + item.getPreu() + " ECTS", "Comprar", () -> buyItem(item.getId())));
+                rows.add(new ListAdapter.Row(item.getNom(), item.getDescripcio() + "\n" + item.getPreu() + " ECTS", "Comprar", () -> buyItem(item.getId()), item.getId(), ""));
             }
             display(rows);
         });
@@ -125,7 +123,7 @@ public class HomeActivity extends AppCompatActivity {
                 for (InventoryItem item : inventory) {
                     Item info = catalog.get(item.getItemId());
                     String name = info == null ? item.getItemId() : info.getNom();
-                    rows.add(new ListAdapter.Row(name, "Quantitat: " + item.getQuantitat(), "Retornar", () -> returnItem(item.getItemId())));
+                    rows.add(new ListAdapter.Row(name, "Quantitat: " + item.getQuantitat(), "Retornar", () -> returnItem(item.getItemId()), item.getItemId(), ""));
                 }
                 display(rows);
             });
@@ -143,7 +141,7 @@ public class HomeActivity extends AppCompatActivity {
             for (Level level : levels) {
                 String detail = level.getAssignatura() + "\nRecompensa: " + level.getRecompensaEcts() + " ECTS";
                 if (level.getOrdre() == currentLevel) detail += "\nNivell actual";
-                rows.add(new ListAdapter.Row(level.getOrdre() + ". " + level.getNom(), detail, "Opcions", () -> levelOptions(level)));
+                rows.add(new ListAdapter.Row(level.getOrdre() + ". " + level.getNom(), detail, "Opcions", () -> levelOptions(level), "", level.getOrdre() == currentLevel ? "↗" : String.valueOf(level.getOrdre())));
             }
             display(rows);
         });
@@ -161,7 +159,7 @@ public class HomeActivity extends AppCompatActivity {
         enqueue(api.getHints(level.getId()), "Pistes", hints -> {
             List<ListAdapter.Row> rows = new ArrayList<>();
             for (Hint hint : hints) {
-                rows.add(new ListAdapter.Row(hint.getText(), "Cost: " + hint.getCost() + " ECTS", "", null));
+                rows.add(new ListAdapter.Row(hint.getText(), "Cost: " + hint.getCost() + " ECTS", "", null, "PISTA", ""));
             }
             display(rows);
         });
@@ -180,7 +178,8 @@ public class HomeActivity extends AppCompatActivity {
             List<ListAdapter.Row> rows = new ArrayList<>();
             int position = 1;
             for (GameSession game : games) {
-                rows.add(new ListAdapter.Row(position++ + ". " + game.getUserId(), game.getPuntuacio() + " punts · " + game.getTempsEmprat() + " s", "", null));
+                rows.add(new ListAdapter.Row(position + ". " + game.getUserId(), game.getPuntuacio() + " punts · " + game.getTempsEmprat() + " s", "", null, "", position <= 3 ? "★ " + position : String.valueOf(position)));
+                position++;
             }
             display(rows);
         });

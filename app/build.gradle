@@ -7,7 +7,9 @@ def localFile = rootProject.file('local.properties')
 if (localFile.exists()) {
     localFile.withInputStream { localProps.load(it) }
 }
-def apiUrl = localProps.getProperty('api.url', 'http://10.0.2.2:8080/dsaApp/')
+def debugApiUrl = providers.gradleProperty('api.url')
+        .getOrElse(localProps.getProperty('api.url', 'http://10.0.2.2:8080/dsaApp/'))
+        .trim().replaceFirst('/+$', '') + '/'
 
 android {
     namespace 'edu.estudiantat.upc.EETACEscape'
@@ -21,7 +23,6 @@ android {
         versionName "1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField "String", "API_URL", "\"${apiUrl}\""
     }
 
     buildFeatures {
@@ -29,7 +30,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField "String", "API_URL", "\"${debugApiUrl}\""
+        }
         release {
+            buildConfigField "String", "API_URL", '"https://dsa1.upc.edu/dsaApp/"'
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

@@ -1,87 +1,99 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
-        xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:tools="http://schemas.android.com/tools"
-        xmlns:app="http://schemas.android.com/apk/res-auto"
-        android:id="@+id/main"
+<ScrollView
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/main"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:fillViewport="true"
+  android:background="@drawable/escape_background">
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="28dp">
+    <ImageView
+      android:layout_width="44dp"
+      android:layout_height="44dp"
+      android:src="@drawable/escape_mark"
+      android:contentDescription="EETAC Escape" />
+    <TextView
+      android:id="@+id/textTitle"
+      style="@style/EscapeLabel"
+      android:layout_marginTop="16dp"
+      android:text="EETAC ESCAPE" />
+    <TextView
+      style="@style/EscapeTitle"
+      android:layout_marginTop="20dp"
+      android:text="El campus guarda\nun secret." />
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="12dp"
+      android:text="Sis assignatures. Una sortida. El repte comença amb tu."
+      android:textColor="#A9B8CB"
+      android:textSize="15sp" />
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="28dp"
+      android:orientation="vertical"
+      android:background="@drawable/escape_panel"
+      android:padding="22dp">
+      <TextView
+        style="@style/EscapeLabel"
+        android:text="ACCÉS AL CAMPUS"
+        android:layout_marginBottom="20dp" />
+      <androidx.appcompat.widget.AppCompatEditText
+        android:id="@+id/editUsername"
+        style="@style/EscapeField"
+        android:hint="Nom de jugador"
+        android:inputType="text"
+        android:autofillHints="username" />
+      <androidx.appcompat.widget.AppCompatEditText
+        android:id="@+id/editPassword"
+        style="@style/EscapeField"
+        android:hint="Contrasenya"
+        android:inputType="textPassword"
+        android:autofillHints="password" />
+      <androidx.appcompat.widget.AppCompatEditText
+        android:id="@+id/editEmail"
+        style="@style/EscapeField"
+        android:hint="Correu · per registrar-te"
+        android:inputType="textEmailAddress"
+        android:autofillHints="emailAddress" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/buttonLogin"
+        style="@style/EscapeButton"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:padding="16dp"
-        tools:context=".MainActivity">
-
-    <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/textTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:text="EETAC Escape"
-            android:textSize="24sp"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"/>
-
-    <androidx.appcompat.widget.AppCompatEditText
-            android:id="@+id/editUsername"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:hint="Username"
-            app:layout_constraintTop_toBottomOf="@+id/textTitle"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"/>
-
-    <androidx.appcompat.widget.AppCompatEditText
-            android:id="@+id/editPassword"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:hint="Password"
-            android:inputType="textPassword"
-            app:layout_constraintTop_toBottomOf="@+id/editUsername"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"/>
-
-    <androidx.appcompat.widget.AppCompatEditText
-            android:id="@+id/editEmail"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:hint="Email"
-            android:inputType="textEmailAddress"
-            app:layout_constraintTop_toBottomOf="@+id/editPassword"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"/>
-
-    <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/buttonLogin"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:text="Iniciar Sesión"
-            app:layout_constraintTop_toBottomOf="@+id/editEmail"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/buttonRegister"
-            app:layout_constraintHorizontal_chainStyle="spread"/>
-
-    <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/buttonRegister"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:text="Registrarse"
-            app:layout_constraintTop_toBottomOf="@+id/editEmail"
-            app:layout_constraintStart_toEndOf="@+id/buttonLogin"
-            app:layout_constraintEnd_toEndOf="parent"/>
-
-    <ProgressBar
-            android:id="@+id/progressBar"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            app:layout_constraintTop_toBottomOf="@+id/buttonLogin"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"/>
-
-    <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/textStatus"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            app:layout_constraintTop_toBottomOf="@+id/progressBar"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"/>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+        android:layout_height="56dp"
+        android:text="Entrar al campus  ↗" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/buttonRegister"
+        style="@style/EscapeNav"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:text="Crear un compte" />
+      <ProgressBar
+        android:id="@+id/progressBar"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="center"
+        android:layout_marginTop="12dp"
+        android:indeterminateTint="#70EED1"
+        android:visibility="gone" />
+      <TextView
+        android:id="@+id/textStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#FFBC64"
+        android:textSize="13sp"
+        android:accessibilityLiveRegion="polite"
+        android:layout_marginTop="12dp" />
+    </LinearLayout>
+    <TextView
+      style="@style/EscapeLabel"
+      android:layout_marginTop="24dp"
+      android:gravity="center"
+      android:text="ENGINY · EXPLORACIÓ · EETAC" />
+  </LinearLayout>
+</ScrollView>
