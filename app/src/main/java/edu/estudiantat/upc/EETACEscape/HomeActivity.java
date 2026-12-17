@@ -64,6 +64,7 @@ public class HomeActivity extends AppCompatActivity {
         actions[3].setOnClickListener(v -> showRanking());
         actions[4].setOnClickListener(v -> newGame());
         actions[5].setOnClickListener(v -> showHistory());
+        findViewById(R.id.buttonFAQs).setOnClickListener(v -> startActivity(new Intent(this, FAQActivity.class)));
         findViewById(R.id.buttonLogout).setOnClickListener(v -> logout());
         validateSession();
     }

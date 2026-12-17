@@ -1,4 +1,11 @@
 <resources>
     <string name="app_name">EETAC Escape</string>
     <string name="loading_request">Carregant dades</string>
+    <string name="faq_button">FAQs</string>
+    <string name="faq_title">Preguntes freqüents</string>
+    <string name="faq_back">Tornar</string>
+    <string name="faq_empty">Encara no hi ha preguntes freqüents.</string>
+    <string name="faq_error">No s’han pogut carregar les preguntes (HTTP %1$d).</string>
+    <string name="faq_connection_error">No s’han pogut obtenir les preguntes. Comprova la connexió.</string>
+    <string name="faq_retry">Torna-ho a provar</string>
 </resources>

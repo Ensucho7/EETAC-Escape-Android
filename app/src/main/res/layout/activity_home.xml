@@ -24,6 +24,13 @@
       android:layout_weight="1"
       android:layout_marginStart="12dp"
       android:text="EETAC ESCAPE" />
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/buttonFAQs"
+      style="@style/EscapeNav"
+      android:layout_width="wrap_content"
+      android:layout_height="48dp"
+      android:contentDescription="@string/faq_title"
+      android:text="@string/faq_button" />
   </LinearLayout>
   <TextView
     android:id="@+id/textUser"

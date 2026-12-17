@@ -18,6 +18,9 @@ public interface ApiService {
     @POST("sessions")
     Call<User> login(@Body LoginRequest request);
 
+    @GET("faqs")
+    Call<List<FAQ>> getFAQs();
+
     @GET("items")
     Call<List<Item>> getShopItems();
 

@@ -27,6 +27,10 @@
         <activity
                 android:name=".HomeActivity"
                 android:exported="false" />
+        <activity
+                android:name=".FAQActivity"
+                android:label="@string/faq_title"
+                android:exported="false" />
     </application>
 
 </manifest>

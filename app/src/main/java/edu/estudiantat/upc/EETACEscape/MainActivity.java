@@ -50,6 +50,7 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.buttonLogin).setOnClickListener(v -> login());
         findViewById(R.id.buttonRegister).setOnClickListener(v -> register());
+        findViewById(R.id.buttonFAQs).setOnClickListener(v -> startActivity(new Intent(this, FAQActivity.class)));
     }
 
     private void login() {
