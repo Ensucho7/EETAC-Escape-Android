@@ -174,10 +174,25 @@ public class HomeActivity extends AppCompatActivity {
             AppCompatButton hints = button("Pistes", false);
             hints.setOnClickListener(v -> { if (target != null) showHints(target); });
             actions.addView(hints);
+            AppCompatButton forum = button("Fòrum", false);
+            forum.setOnClickListener(v -> showForum());
+            actions.addView(forum, weight());
             extra.addView(actions);
 
             extra.addView(routeCard(levels));
             loadHomeStats();
+        });
+    }
+
+    private void showForum() {
+        extra.removeAllViews();
+        header("Comunitat", "Fòrum", "Missatges de la comunitat de l'EETAC Escape.");
+        enqueue(api.getForum(), "Fòrum", missatges -> {
+            List<ListAdapter.Row> rows = new ArrayList<>();
+            for (Foro f : missatges) {
+                rows.add(new ListAdapter.Row(f.getUser() + " · " + f.getDate(), f.getMessage(), "", null));
+            }
+            display("Missatges del fòrum", rows, "Encara no hi ha missatges.");
         });
     }
 

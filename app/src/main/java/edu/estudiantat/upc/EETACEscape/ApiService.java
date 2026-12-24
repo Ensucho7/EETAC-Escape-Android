@@ -62,4 +62,7 @@ public interface ApiService {
 
     @POST("games")
     Call<GameSession> createGame(@Body GameRequest request);
+
+    @GET("forum")
+    Call<List<Foro>> getForum();
 }
