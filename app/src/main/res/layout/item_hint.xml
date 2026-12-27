@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:background="@drawable/bg_hint" android:orientation="vertical"
+    android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="14dp" android:paddingBottom="14dp">
+    <TextView android:id="@+id/hintText" style="@style/Body" android:textColor="@color/on_warn" />
+    <androidx.appcompat.widget.AppCompatButton android:id="@+id/hintBuy" style="@style/Btn.Hint" android:layout_marginTop="10dp" />
+</LinearLayout>

@@ -62,4 +62,10 @@ public interface ApiService {
 
     @POST("games")
     Call<GameSession> createGame(@Body GameRequest request);
+
+    @GET("ects/packs")
+    Call<List<EctsPack>> getEctsPacks();
+
+    @POST("users/{id}/ects")
+    Call<EctsReceipt> buyEcts(@Path("id") String id, @Body EctsPurchaseRequest request);
 }

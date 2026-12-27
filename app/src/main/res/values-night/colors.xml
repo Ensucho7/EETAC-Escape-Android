@@ -1,17 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Mode Fosc · Blau -->
+<!-- Llum apagat: les plaques brillen -->
 <resources>
-    <color name="bg">#0B0D12</color>
-    <color name="surface">#14171E</color>
-    <color name="tint">#0F2238</color>
-    <color name="line">#252A35</color>
-    <color name="ink">#F2F4F8</color>
-    <color name="muted">#8A93A3</color>
-    <color name="accent">#2D95FF</color>
-    <color name="accent_strong">#5AACFF</color>
-    <color name="success">#3CCB7F</color>
-    <color name="danger">#FF6B70</color>
-    <color name="gold">#FFC933</color>
-    <color name="silver">#7D8796</color>
-    <color name="bronze">#C98048</color>
+    <color name="field">#06150E</color>
+    <color name="on_field">#D5F7B4</color>
+    <color name="bg">#091A12</color>
+    <color name="plate">#12291D</color>
+    <color name="plate_done">#496C44</color>
+    <color name="ink">#D5F7B4</color>
+    <color name="muted">#90B592</color>
+    <color name="line">#2A4A38</color>
+    <color name="accent">#B4EE8F</color>
+    <color name="on_accent">#06150E</color>
+    <color name="you">#6DB6FF</color>
+    <color name="on_you">#06150E</color>
+    <color name="avatar_ring">#D5F7B4</color>
+    <color name="warn">#FFD84A</color>
+    <color name="on_warn">#2A2100</color>
+    <color name="stop">#FF7A80</color>
+    <color name="wall">#B4EE8F</color>
+    <color name="glow">#73B4EE8F</color>
+    <color name="glass">#DFF3CF</color>
+    <color name="story_text">#D5F7B4</color>
 </resources>

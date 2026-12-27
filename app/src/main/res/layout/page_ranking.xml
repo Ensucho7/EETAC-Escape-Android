@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <TextView style="@style/Display.H1" android:text="Registre de sortides" />
+    <TextView style="@style/Body.Lead" android:layout_marginTop="16dp" android:text="La millor partida acabada de cada jugador." />
+    <View style="@style/Rule.Strong" android:layout_marginTop="36dp" />
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" />
+    <TextView android:id="@+id/empty" style="@style/Body" android:layout_marginTop="24dp" android:background="@drawable/bg_empty" android:padding="28dp"
+        android:text="Encara no n'ha sortit ningú. Acaba una partida i el teu nom serà el primer." android:visibility="gone" />
+</LinearLayout>

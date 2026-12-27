@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Objecte de la motxilla -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingTop="18dp">
+        <ImageView android:id="@+id/objArt" android:layout_width="64dp" android:layout_height="64dp" android:background="@drawable/bg_art" android:padding="8dp" android:contentDescription="@null" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:layout_marginEnd="14dp" android:orientation="vertical">
+            <TextView android:id="@+id/objName" style="@style/Display.H3" />
+            <TextView android:id="@+id/objText" style="@style/Body.Small" android:layout_marginTop="4dp" />
+        </LinearLayout>
+        <TextView android:id="@+id/objQty" style="@style/Display.H2" android:layout_width="wrap_content" android:textSize="30sp" />
+    </LinearLayout>
+    <androidx.appcompat.widget.AppCompatButton android:id="@+id/objReturn" style="@style/Btn.Ghost" android:layout_marginTop="14dp" android:layout_marginBottom="18dp" />
+    <View style="@style/Rule" />
+</LinearLayout>

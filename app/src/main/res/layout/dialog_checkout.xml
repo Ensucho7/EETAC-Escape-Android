@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@color/field" android:gravity="center_vertical" android:orientation="horizontal" android:paddingLeft="24dp" android:paddingRight="10dp" android:paddingTop="9dp" android:paddingBottom="9dp">
+        <TextView style="@style/Bold" android:layout_width="0dp" android:layout_weight="1" android:textSize="18sp" android:textColor="@color/on_field" android:text="Pagament simulat" />
+        <ImageView android:id="@+id/close" android:layout_width="48dp" android:layout_height="48dp" android:scaleType="center" android:src="@drawable/ic_close" android:contentDescription="Tanca" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/stepPay" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+            <TextView android:id="@+id/packName" style="@style/Body" android:layout_width="0dp" android:layout_weight="1" />
+            <TextView android:id="@+id/packEcts" style="@style/Display.H2" android:layout_width="wrap_content" android:layout_marginStart="12dp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:background="@drawable/bg_fake_card" android:orientation="vertical" android:padding="22dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <TextView style="@style/Bold" android:layout_width="0dp" android:layout_weight="1" android:textSize="15sp" android:textColor="@color/on_you" android:text="EETAC Escape" />
+                <TextView style="@style/Bold" android:textSize="15sp" android:textColor="@color/on_you" android:text="12/30" />
+            </LinearLayout>
+            <TextView style="@style/Bold" android:layout_marginTop="36dp" android:layout_marginBottom="36dp" android:textSize="22sp" android:letterSpacing="0.04"
+                android:textColor="@color/on_you" android:text="4242 4242 4242 4242" />
+            <TextView style="@style/Bold" android:textSize="15sp" android:textColor="@color/on_you" android:text="Targeta de prova" />
+        </LinearLayout>
+        <TextView style="@style/Body.Small" android:layout_marginTop="20dp" android:text="La targeta és inventada i ja està posada. No has d'escriure res." />
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/pay" style="@style/Btn" android:layout_marginTop="20dp" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/stepProcessing" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp" android:visibility="gone">
+        <TextView style="@style/Display.H2" android:layout_marginBottom="14dp" android:textSize="30sp" android:text="Fent veure que paguem" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/stepDone" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp" android:visibility="gone">
+        <TextView android:id="@+id/plus" style="@style/Display.H1" android:textSize="76sp" android:textColor="@color/accent" />
+        <TextView style="@style/Body" android:layout_marginTop="14dp" android:text="ECTS afegits al teu compte." />
+        <LinearLayout android:id="@+id/receipt" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical" />
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/done" style="@style/Btn" android:layout_marginTop="20dp" android:text="Fet" />
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/toShop" style="@style/Btn.Ghost" android:layout_marginTop="12dp" android:text="Ves a la botiga" />
+    </LinearLayout>
+</LinearLayout>

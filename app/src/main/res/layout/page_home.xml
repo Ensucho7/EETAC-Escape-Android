@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <TextView android:id="@+id/title" style="@style/Display.H1" android:text="Ets aquí" />
+    <TextView android:id="@+id/lead" style="@style/Body.Lead" android:layout_marginTop="16dp" />
+    <androidx.appcompat.widget.AppCompatButton android:id="@+id/play" style="@style/Btn" android:layout_marginTop="24dp" android:text="Continua al joc" />
+    <edu.estudiantat.upc.EETACEscape.PlanView android:id="@+id/map" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="36dp" />
+
+    <!-- Fitxa de l'aula triada -->
+    <LinearLayout android:id="@+id/sheet" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:background="@drawable/bg_plate" android:orientation="vertical" android:padding="28dp" android:visibility="gone">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+            <edu.estudiantat.upc.EETACEscape.StationView android:id="@+id/roomMark" android:layout_width="56dp" android:layout_height="56dp" />
+            <TextView android:id="@+id/roomName" style="@style/Display.H2" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="16dp" android:textSize="32sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:orientation="horizontal">
+            <TextView style="@style/Body.Muted" android:layout_width="wrap_content" android:text="Estat" />
+            <TextView android:id="@+id/roomState" style="@style/Body.Strong" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="16dp" android:gravity="end" />
+        </LinearLayout>
+        <View style="@style/Rule" android:layout_marginTop="8dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+            <TextView style="@style/Body.Muted" android:layout_width="wrap_content" android:text="Recompensa" />
+            <TextView android:id="@+id/roomReward" style="@style/Body.Strong" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="16dp" android:gravity="end" />
+        </LinearLayout>
+        <View style="@style/Rule" android:layout_marginTop="8dp" />
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/hints" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" />
+        <TextView android:id="@+id/noHints" style="@style/Body.Small" android:layout_marginTop="18dp" android:text="Aquesta aula no té pistes." android:visibility="gone" />
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/goRoom" style="@style/Btn.You" android:layout_marginTop="18dp" android:visibility="gone" />
+    </LinearLayout>
+    <TextView android:id="@+id/pageStatus" style="@style/Body.Strong" android:layout_marginTop="20dp" android:visibility="gone" />
+    <LinearLayout android:id="@+id/facts" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="36dp" android:orientation="vertical" />
+</LinearLayout>

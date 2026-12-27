@@ -1,94 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@color/bg">
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/field">
 <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
 
-    <!-- Barra superior -->
-    <LinearLayout android:layout_width="match_parent" android:layout_height="64dp"
-        android:gravity="center_vertical" android:orientation="horizontal"
-        android:paddingLeft="20dp" android:paddingRight="20dp">
-        <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_logo"
-            android:contentDescription="EETAC Escape" />
-        <TextView android:id="@+id/brand" style="@style/Display.S" android:layout_width="0dp" android:layout_weight="1"
-            android:layout_height="wrap_content" android:layout_marginStart="10dp" android:textSize="18sp" android:text="eetac escape" />
-        <TextView android:id="@+id/chipEcts" style="@style/Label" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:background="@drawable/bg_chip" android:drawableStart="@drawable/ic_ects"
-            android:drawablePadding="6dp" android:drawableTint="@color/accent_strong" android:gravity="center_vertical"
-            android:paddingLeft="10dp" android:paddingRight="12dp" android:paddingTop="6dp" android:paddingBottom="6dp"
-            android:textColor="@color/accent_strong" android:text="— ECTS" />
+    <!-- Capçalera -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="66dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingLeft="24dp" android:paddingRight="24dp">
+        <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_logo" android:contentDescription="EETAC Escape" />
+        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+        <ImageView android:id="@+id/lightSwitch" android:layout_width="34dp" android:layout_height="46dp" android:src="@drawable/switch_on" android:contentDescription="Llum" />
+        <TextView android:id="@+id/purse" style="@style/Bold" android:layout_marginStart="12dp" android:background="@drawable/bg_purse"
+            android:paddingLeft="13dp" android:paddingRight="13dp" android:paddingTop="11dp" android:paddingBottom="11dp" android:textColor="@color/on_field" android:text="0 ECTS" />
+        <TextView android:id="@+id/avatar" style="@style/Bold" android:layout_width="46dp" android:layout_height="46dp" android:layout_marginStart="12dp"
+            android:background="@drawable/bg_avatar" android:gravity="center" android:textSize="18sp" android:textColor="@color/on_you" android:contentDescription="El teu perfil" />
     </LinearLayout>
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line" />
-    <ProgressBar android:id="@+id/requestProgress" style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent" android:layout_height="3dp" android:indeterminate="true"
-        android:indeterminateTint="@color/accent" android:visibility="invisible" />
 
-    <androidx.core.widget.NestedScrollView android:id="@+id/scroll" android:layout_width="match_parent"
-        android:layout_height="0dp" android:layout_weight="1">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:paddingLeft="20dp" android:paddingRight="20dp"
-            android:paddingTop="20dp" android:paddingBottom="32dp">
-            <TextView android:id="@+id/eyebrow" style="@style/Label.Accent" android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-            <TextView android:id="@+id/pageTitle" style="@style/Display.L" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="12dp" />
-            <TextView android:id="@+id/pageLead" style="@style/Body.Lead" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="12dp" android:visibility="gone" />
-            <LinearLayout android:id="@+id/extra" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" />
-            <TextView android:id="@+id/listTitle" style="@style/Display.S" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="28dp" android:layout_marginBottom="12dp"
-                android:visibility="gone" />
-            <androidx.recyclerview.widget.RecyclerView android:id="@+id/recyclerList" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:nestedScrollingEnabled="false" />
-            <TextView android:id="@+id/textResponses" style="@style/Body.Small" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="12dp" />
-        </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="@color/bg">
+        <androidx.core.widget.NestedScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingLeft="24dp" android:paddingRight="24dp" android:paddingTop="36dp" android:paddingBottom="40dp"
+                android:clipChildren="false" android:clipToPadding="false">
+                <FrameLayout android:id="@+id/page" android:clipChildren="false" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/status" style="@style/Body.Strong" android:layout_marginTop="24dp" android:visibility="gone" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+        <ProgressBar android:id="@+id/requestProgress" style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent" android:layout_height="4dp" android:indeterminate="true" android:indeterminateTint="@color/accent"
+            android:contentDescription="@string/loading_request" android:visibility="invisible" />
+    </FrameLayout>
 
     <!-- Barra de pestanyes -->
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line" />
-    <LinearLayout android:id="@+id/tabbar" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:background="@color/bg" android:orientation="horizontal" android:paddingLeft="4dp" android:paddingRight="4dp">
-        <TextView android:id="@+id/tabHome" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:drawableTop="@drawable/ic_inici" android:drawablePadding="4dp" android:gravity="center"
-            android:paddingTop="10dp" android:paddingBottom="10dp" android:textSize="12sp" android:text="Inici"
-            android:background="?attr/selectableItemBackgroundBorderless" />
-        <TextView android:id="@+id/tabShop" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:drawableTop="@drawable/ic_botiga" android:drawablePadding="4dp" android:gravity="center"
-            android:paddingTop="10dp" android:paddingBottom="10dp" android:textSize="12sp" android:text="Botiga"
-            android:background="?attr/selectableItemBackgroundBorderless" />
-        <TextView android:id="@+id/tabInventory" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:drawableTop="@drawable/ic_inventari" android:drawablePadding="4dp" android:gravity="center"
-            android:paddingTop="10dp" android:paddingBottom="10dp" android:textSize="12sp" android:text="Inventari"
-            android:background="?attr/selectableItemBackgroundBorderless" />
-        <TextView android:id="@+id/tabRanking" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:drawableTop="@drawable/ic_ranquing" android:drawablePadding="4dp" android:gravity="center"
-            android:paddingTop="10dp" android:paddingBottom="10dp" android:textSize="12sp" android:text="Rànquing"
-            android:background="?attr/selectableItemBackgroundBorderless" />
-        <TextView android:id="@+id/tabProfile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:drawableTop="@drawable/ic_perfil" android:drawablePadding="4dp" android:gravity="center"
-            android:paddingTop="10dp" android:paddingBottom="10dp" android:textSize="12sp" android:text="Perfil"
-            android:background="?attr/selectableItemBackgroundBorderless" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="6dp">
+        <TextView android:id="@+id/tabHome" style="@style/NavTab" android:drawableTop="@drawable/ic_inici" android:text="Inici" />
+        <TextView android:id="@+id/tabShop" style="@style/NavTab" android:drawableTop="@drawable/ic_botiga" android:text="Botiga" />
+        <TextView android:id="@+id/tabInventory" style="@style/NavTab" android:drawableTop="@drawable/ic_inventari" android:text="Inventari" />
+        <TextView android:id="@+id/tabRanking" style="@style/NavTab" android:drawableTop="@drawable/ic_ranquing" android:text="Rànquing" />
+        <TextView android:id="@+id/tabProfile" style="@style/NavTab" android:drawableTop="@drawable/ic_perfil" android:text="Perfil" />
     </LinearLayout>
 </LinearLayout>
 
-<!-- Avís d'assoliment -->
-<LinearLayout android:id="@+id/toast" android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:layout_gravity="bottom" android:layout_marginLeft="16dp" android:layout_marginRight="16dp"
-    android:layout_marginBottom="88dp" android:background="@drawable/bg_toast_shadow" android:gravity="center_vertical"
-    android:orientation="horizontal" android:paddingLeft="12dp" android:paddingRight="16dp" android:paddingTop="12dp"
-    android:paddingBottom="16dp" android:visibility="gone">
-    <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/bg_toast_icon">
-        <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
-            android:src="@drawable/art_v_fragment" android:tint="@color/on_accent" android:contentDescription="@null" />
-    </FrameLayout>
-    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-        android:layout_marginStart="12dp" android:orientation="vertical">
-        <TextView android:id="@+id/toastTitle" style="@style/Label" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:textColor="@color/tint" />
-        <TextView android:id="@+id/toastDetail" style="@style/Display.S" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textSize="17sp" android:textColor="@color/bg" />
+<!-- Avís -->
+<LinearLayout android:id="@+id/toast" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|center_horizontal" android:layout_marginLeft="16dp" android:layout_marginRight="16dp" android:layout_marginBottom="92dp"
+    android:background="@drawable/bg_toast" android:gravity="center_vertical" android:orientation="horizontal"
+    android:paddingLeft="18dp" android:paddingRight="22dp" android:paddingTop="14dp" android:paddingBottom="14dp" android:visibility="gone">
+    <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_logo" android:tint="@color/on_accent" android:contentDescription="@null" />
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:orientation="vertical">
+        <TextView android:id="@+id/toastTitle" style="@style/Bold" android:textSize="18sp" android:textColor="@color/on_accent" />
+        <TextView android:id="@+id/toastDetail" style="@style/Body.Small" android:layout_width="wrap_content" android:textColor="@color/on_accent" />
     </LinearLayout>
 </LinearLayout>
 </FrameLayout>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingTop="18dp" android:paddingBottom="18dp" android:paddingRight="12dp">
+    <TextView android:id="@+id/factValue" style="@style/Display.H2" />
+    <TextView android:id="@+id/factLabel" style="@style/Body.Small" android:layout_marginTop="4dp" />
+</LinearLayout>

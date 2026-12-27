@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:clipChildren="false" android:orientation="vertical">
+    <TextView style="@style/Display.H1" android:text="El teu carnet" />
+
+    <!-- Carnet -->
+    <LinearLayout android:id="@+id/idcard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="36dp" android:background="@drawable/bg_idcard" android:foreground="@drawable/fg_frame_16"
+        android:elevation="8dp" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@color/field" android:gravity="center_vertical" android:orientation="horizontal"
+            android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="13dp" android:paddingBottom="13dp">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_logo" android:contentDescription="@null" />
+            <TextView style="@style/Display.H3" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="10dp"
+                android:textSize="17sp" android:textColor="@color/on_field" android:text="EETAC Escape" />
+            <TextView android:id="@+id/cardRoom" style="@style/Body" android:layout_width="wrap_content" android:textColor="@color/on_field" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:padding="20dp">
+            <TextView android:id="@+id/cardAvatar" style="@style/Bold" android:layout_width="84dp" android:layout_height="84dp" android:background="@drawable/bg_avatar_card"
+                android:gravity="center" android:textSize="44sp" android:textColor="@color/on_you" android:importantForAccessibility="no" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="18dp" android:orientation="vertical">
+                <TextView android:id="@+id/cardName" style="@style/Display.H2" android:textSize="30sp" />
+                <TextView android:id="@+id/cardEmail" style="@style/Body.Small" android:layout_marginTop="4dp" />
+            </LinearLayout>
+        </LinearLayout>
+        <edu.estudiantat.upc.EETACEscape.BarcodeView android:id="@+id/bars" android:layout_width="match_parent" android:layout_height="34dp"
+            android:layout_marginLeft="20dp" android:layout_marginRight="20dp" android:layout_marginBottom="18dp" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <androidx.appcompat.widget.AppCompatButton android:id="@+id/logout" style="@style/Btn.Ghost" android:layout_marginTop="24dp" android:text="Tanca la sessió" />
+    <LinearLayout android:id="@+id/facts" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="40dp" android:orientation="vertical" />
+    <TextView style="@style/Display.H2" android:layout_marginTop="44dp" android:textSize="32sp" android:text="Partides" />
+    <View style="@style/Rule.Strong" android:layout_marginTop="14dp" />
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" />
+    <TextView android:id="@+id/empty" style="@style/Body.Muted" android:layout_marginTop="14dp" android:text="Encara no has jugat cap partida." android:visibility="gone" />
+</LinearLayout>

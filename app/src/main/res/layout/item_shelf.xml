@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Prestatge de la màquina -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="14dp">
+    <LinearLayout android:id="@+id/units" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingLeft="10dp" android:paddingRight="10dp">
+        <ImageView android:layout_width="0dp" android:layout_height="62dp" android:layout_weight="1" android:contentDescription="@null" />
+        <ImageView android:layout_width="0dp" android:layout_height="62dp" android:layout_weight="1" android:contentDescription="@null" />
+        <ImageView android:layout_width="0dp" android:layout_height="62dp" android:layout_weight="1" android:contentDescription="@null" />
+        <ImageView android:layout_width="0dp" android:layout_height="62dp" android:layout_weight="1" android:contentDescription="@null" />
+        <ImageView android:layout_width="0dp" android:layout_height="62dp" android:layout_weight="1" android:contentDescription="@null" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/rail" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#C9D8D0" android:orientation="horizontal" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="9dp" android:paddingBottom="9dp">
+        <TextView android:id="@+id/shelfName" style="@style/Bold" android:layout_width="0dp" android:layout_weight="1" android:textColor="#08281A" />
+        <TextView android:id="@+id/shelfPrice" style="@style/Bold" android:textColor="#08281A" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,67 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@color/bg" android:fillViewport="true">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:paddingLeft="24dp" android:paddingRight="24dp"
-        android:paddingTop="32dp" android:paddingBottom="24dp">
+<!-- El marc deixa lloc a les barres del sistema i al teclat -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/field">
+<ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@color/bg" android:orientation="vertical">
 
-        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:gravity="center_vertical" android:orientation="horizontal">
-            <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_logo"
-                android:contentDescription="@null" />
-            <TextView android:id="@+id/brand" style="@style/Display.S" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:layout_marginStart="10dp" android:text="eetac escape" />
+        <!-- El plànol, sobre verd de senyal -->
+        <LinearLayout android:id="@+id/story" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@color/field" android:orientation="vertical"
+            android:paddingLeft="24dp" android:paddingRight="24dp" android:paddingTop="20dp" android:paddingBottom="28dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/ic_logo" android:contentDescription="@null" />
+                <TextView style="@style/Display.H3" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="10dp"
+                    android:textSize="21sp" android:textColor="@color/on_field" android:text="EETAC Escape" />
+                <ImageView android:id="@+id/lightSwitch" android:layout_width="34dp" android:layout_height="46dp" android:src="@drawable/switch_on" android:contentDescription="Llum" />
+            </LinearLayout>
+            <edu.estudiantat.upc.EETACEscape.PlanView android:id="@+id/loginPlan" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:contentDescription="Plànol de l'escola" />
         </LinearLayout>
 
-        <TextView style="@style/Display.L" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="36dp" android:textSize="44sp" android:text="L'última\nclasse." />
-        <TextView style="@style/Body.Lead" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:text="Sis assignatures. Cinc fragments. Una sola sortida. Entra i continua on ho vas deixar." />
-
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="32dp" android:background="@drawable/bg_card" android:orientation="vertical"
-            android:padding="24dp">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="44dp"
-                android:background="@drawable/bg_tabs" android:orientation="horizontal" android:padding="4dp">
-                <TextView android:id="@+id/tabLogin" style="@style/Body.Strong" android:layout_width="0dp"
-                    android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/bg_tab_on"
+        <LinearLayout android:id="@+id/form" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingLeft="24dp" android:paddingRight="24dp" android:paddingTop="36dp" android:paddingBottom="40dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_tabs" android:orientation="horizontal" android:padding="5dp">
+                <TextView android:id="@+id/tabLogin" style="@style/Bold" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
                     android:gravity="center" android:text="Entra" />
-                <TextView android:id="@+id/tabRegister" style="@style/Body.Strong" android:layout_width="0dp"
-                    android:layout_height="match_parent" android:layout_weight="1" android:gravity="center"
-                    android:textColor="@color/muted" android:text="Registra't" />
+                <TextView android:id="@+id/tabRegister" style="@style/Bold" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1"
+                    android:gravity="center" android:text="Crea un compte" />
             </LinearLayout>
-            <TextView android:id="@+id/formTitle" style="@style/Display.M" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="Hola de nou" />
-            <TextView android:id="@+id/formLead" style="@style/Body.Small" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Entra amb el teu usuari del joc." />
+            <TextView android:id="@+id/formTitle" style="@style/Display.H1" android:layout_marginTop="26dp" android:textSize="48sp" android:text="Hola de nou" />
+            <TextView android:id="@+id/formLead" style="@style/Body.Muted" android:layout_marginTop="10dp" />
 
-            <TextView style="@style/Body.Small" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="Usuari" />
-            <EditText android:id="@+id/editUsername" style="@style/Field" android:hint="El teu nom d'usuari"
-                android:autofillHints="username" android:inputType="text" />
-            <LinearLayout android:id="@+id/emailGroup" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:visibility="gone">
-                <TextView style="@style/Body.Small" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp" android:layout_marginBottom="8dp" android:text="Correu" />
+            <TextView style="@style/FieldLabel" android:layout_marginTop="26dp" android:text="Usuari" />
+            <EditText android:id="@+id/editUsername" style="@style/Field" android:autofillHints="username" android:inputType="text" android:imeOptions="actionNext" />
+            <LinearLayout android:id="@+id/emailGroup" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/FieldLabel" android:text="Correu" />
                 <EditText android:id="@+id/editEmail" style="@style/Field" android:hint="nom@estudiantat.upc.edu"
-                    android:autofillHints="emailAddress" android:inputType="textEmailAddress" />
+                    android:autofillHints="emailAddress" android:inputType="textEmailAddress" android:imeOptions="actionNext" />
             </LinearLayout>
-            <TextView style="@style/Body.Small" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="16dp" android:layout_marginBottom="8dp" android:text="Contrasenya" />
-            <EditText android:id="@+id/editPassword" style="@style/Field" android:hint="••••••••"
-                android:autofillHints="password" android:inputType="textPassword" />
-
-            <androidx.appcompat.widget.AppCompatButton android:id="@+id/buttonSubmit" style="@style/Btn.Primary"
-                android:layout_width="match_parent" android:layout_marginTop="24dp" android:text="Entra  →" />
-            <ProgressBar android:id="@+id/progressBar" style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="12dp"
-                android:indeterminate="true" android:indeterminateTint="@color/accent" android:visibility="invisible" />
-            <TextView android:id="@+id/textStatus" style="@style/Body.Small" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="@color/danger" />
+            <TextView style="@style/FieldLabel" android:text="Contrasenya" />
+            <EditText android:id="@+id/editPassword" style="@style/Field" android:autofillHints="password" android:inputType="textPassword" android:imeOptions="actionDone" />
+            <androidx.appcompat.widget.AppCompatButton android:id="@+id/buttonSubmit" style="@style/Btn" android:layout_marginTop="18dp" android:text="Entra" />
+            <TextView android:id="@+id/textStatus" style="@style/Body.Strong" android:layout_marginTop="20dp" />
         </LinearLayout>
-
-        <TextView style="@style/Label" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="24dp" android:gravity="end" android:text="v3 · DSA · EETAC 2026" />
     </LinearLayout>
 </ScrollView>
+</FrameLayout>

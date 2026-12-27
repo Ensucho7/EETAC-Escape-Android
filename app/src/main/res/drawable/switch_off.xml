@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Interruptor del llum, apagat -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><corners android:radius="7dp" /><stroke android:width="2dp" android:color="@color/on_field" /></shape></item>
+    <item android:left="6dp" android:right="6dp" android:top="23dp" android:bottom="6dp"><shape><solid android:color="@color/on_field" /><corners android:radius="3dp" /></shape></item>
+</layer-list>

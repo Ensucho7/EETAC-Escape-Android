@@ -3,112 +3,138 @@
     <style name="Base.Theme.EETACEscape" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
         <item name="colorOnPrimary">@color/on_accent</item>
-        <item name="colorSecondary">@color/accent_strong</item>
+        <item name="colorSecondary">@color/you</item>
         <item name="colorSurface">@color/bg</item>
         <item name="colorOnSurface">@color/ink</item>
         <item name="colorOnSurfaceVariant">@color/muted</item>
         <item name="android:colorBackground">@color/bg</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:textColorPrimary">@color/ink</item>
         <item name="android:textColorSecondary">@color/muted</item>
-        <item name="android:fontFamily">@font/geist</item>
-        <item name="fontFamily">@font/geist</item>
+        <item name="android:fontFamily">@font/b612_regular</item>
+        <item name="fontFamily">@font/b612_regular</item>
         <item name="alertDialogTheme">@style/EscapeDialog</item>
         <item name="materialAlertDialogTheme">@style/EscapeDialog</item>
     </style>
-    <style name="Theme.EETACEscape" parent="Base.Theme.EETACEscape">
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+    <style name="Theme.EETACEscape" parent="Base.Theme.EETACEscape" />
+    <style name="Theme.EETACEscape.Splash">
+        <item name="android:windowBackground">@color/field</item>
     </style>
 
     <style name="EscapeDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="colorSurface">@color/bg</item>
+        <item name="colorSurfaceContainerHigh">@color/bg</item>
         <item name="colorOnSurface">@color/ink</item>
         <item name="colorPrimary">@color/accent</item>
-        <item name="android:fontFamily">@font/geist</item>
-        <item name="fontFamily">@font/geist</item>
+        <item name="android:fontFamily">@font/b612_regular</item>
+        <item name="fontFamily">@font/b612_regular</item>
+    </style>
+    <style name="CheckoutDialog" parent="Theme.EETACEscape">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.72</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
     </style>
 
-    <!-- Tipografia -->
+    <!-- Tipografia: Archivo estreta per als títols, B612 per al text -->
     <style name="Display">
-        <item name="android:fontFamily">@font/pixelify_sans</item>
-        <item name="fontFamily">@font/pixelify_sans</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/archivo_display</item>
+        <item name="fontFamily">@font/archivo_display</item>
         <item name="android:textColor">@color/ink</item>
+        <item name="android:letterSpacing">-0.016</item>
         <item name="android:includeFontPadding">false</item>
     </style>
-    <style name="Display.L"><item name="android:textSize">36sp</item><item name="android:lineSpacingMultiplier">1.05</item></style>
-    <style name="Display.M"><item name="android:textSize">26sp</item></style>
-    <style name="Display.S"><item name="android:textSize">20sp</item></style>
+    <style name="Display.H1"><item name="android:textSize">42sp</item><item name="android:lineSpacingMultiplier">0.92</item></style>
+    <style name="Display.H2"><item name="android:textSize">34sp</item><item name="android:lineSpacingMultiplier">0.92</item></style>
+    <style name="Display.H3"><item name="android:textSize">24sp</item><item name="android:letterSpacing">-0.012</item></style>
+    <style name="Bold">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/archivo_bold</item>
+        <item name="fontFamily">@font/archivo_bold</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">-0.01</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
     <style name="Body">
-        <item name="android:fontFamily">@font/geist</item>
-        <item name="fontFamily">@font/geist</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/b612_regular</item>
+        <item name="fontFamily">@font/b612_regular</item>
         <item name="android:textColor">@color/ink</item>
-        <item name="android:textSize">15sp</item>
-        <item name="android:lineSpacingMultiplier">1.15</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">-0.012</item>
+        <item name="android:lineSpacingMultiplier">1.2</item>
     </style>
-    <style name="Body.Lead"><item name="android:textSize">17sp</item><item name="android:textColor">@color/muted</item></style>
-    <style name="Body.Small"><item name="android:textSize">13sp</item><item name="android:textColor">@color/muted</item></style>
-    <style name="Body.Strong"><item name="android:fontFamily">@font/geist_medium</item><item name="fontFamily">@font/geist_medium</item></style>
-    <style name="Label">
-        <item name="android:fontFamily">@font/geist_mono_medium</item>
-        <item name="fontFamily">@font/geist_mono_medium</item>
-        <item name="android:textSize">11sp</item>
-        <item name="android:letterSpacing">0.06</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:textColor">@color/muted</item>
-    </style>
-    <style name="Label.Accent"><item name="android:textColor">@color/accent</item></style>
-    <style name="Number">
-        <item name="android:fontFamily">@font/geist_mono_medium</item>
-        <item name="fontFamily">@font/geist_mono_medium</item>
-        <item name="android:textSize">24sp</item>
-        <item name="android:textColor">@color/ink</item>
-        <item name="android:letterSpacing">-0.02</item>
-    </style>
+    <style name="Body.Lead"><item name="android:textSize">18sp</item></style>
+    <style name="Body.Muted"><item name="android:textColor">@color/muted</item></style>
+    <style name="Body.Small"><item name="android:textSize">14sp</item><item name="android:textColor">@color/muted</item><item name="android:lineSpacingMultiplier">1.12</item></style>
+    <style name="Body.Strong"><item name="android:fontFamily">@font/b612_bold</item><item name="fontFamily">@font/b612_bold</item></style>
 
-    <!-- Botons amb relleu (ombra dura de 4 dp) -->
+    <!-- Botons: plaques amb filet interior -->
     <style name="Btn">
-        <item name="android:layout_height">52dp</item>
-        <item name="android:paddingLeft">18dp</item>
-        <item name="android:paddingRight">18dp</item>
-        <item name="android:paddingBottom">4dp</item>
-        <item name="android:fontFamily">@font/geist_medium</item>
-        <item name="fontFamily">@font/geist_medium</item>
-        <item name="android:textSize">15sp</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:stateListAnimator">@null</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">50dp</item>
         <item name="android:minWidth">0dp</item>
-        <item name="android:minHeight">0dp</item>
-    </style>
-    <style name="Btn.Primary">
+        <item name="android:paddingLeft">22dp</item>
+        <item name="android:paddingRight">22dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:fontFamily">@font/archivo_bold</item>
+        <item name="fontFamily">@font/archivo_bold</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">-0.01</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:stateListAnimator">@animator/press</item>
         <item name="android:background">@drawable/btn_primary</item>
         <item name="android:textColor">@color/on_accent</item>
     </style>
-    <style name="Btn.Ghost">
-        <item name="android:background">@drawable/btn_ghost</item>
-        <item name="android:textColor">@color/ink</item>
-    </style>
-    <style name="Btn.Secondary">
-        <item name="android:background">@drawable/btn_secondary</item>
-        <item name="android:textColor">@color/accent_strong</item>
-    </style>
-    <style name="Btn.Small"><item name="android:layout_height">44dp</item><item name="android:textSize">14sp</item><item name="android:paddingLeft">14dp</item><item name="android:paddingRight">14dp</item></style>
-    <style name="Btn.Small.Primary"><item name="android:background">@drawable/btn_primary</item><item name="android:textColor">@color/on_accent</item></style>
-    <style name="Btn.Small.Ghost"><item name="android:background">@drawable/btn_ghost</item><item name="android:textColor">@color/ink</item></style>
+    <style name="Btn.Ghost"><item name="android:background">@drawable/btn_ghost</item><item name="android:textColor">@color/accent</item></style>
+    <style name="Btn.Field"><item name="android:background">@drawable/btn_field</item><item name="android:textColor">@color/field</item></style>
+    <style name="Btn.You"><item name="android:background">@drawable/btn_you</item><item name="android:textColor">@color/on_you</item></style>
+    <style name="Btn.Hint"><item name="android:background">@drawable/btn_hint</item><item name="android:textColor">@color/warn</item><item name="android:layout_width">wrap_content</item><item name="android:minHeight">44dp</item><item name="android:textSize">15sp</item><item name="android:paddingLeft">16dp</item><item name="android:paddingRight">16dp</item><item name="android:paddingTop">8dp</item><item name="android:paddingBottom">8dp</item></style>
 
     <style name="Field">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">52dp</item>
         <item name="android:background">@drawable/field</item>
-        <item name="android:paddingLeft">16dp</item>
-        <item name="android:paddingRight">16dp</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
         <item name="android:textColor">@color/ink</item>
         <item name="android:textColorHint">@color/muted</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">16sp</item>
         <item name="android:singleLine">true</item>
-        <item name="android:fontFamily">@font/geist</item>
-        <item name="fontFamily">@font/geist</item>
+        <item name="android:fontFamily">@font/b612_regular</item>
+        <item name="fontFamily">@font/b612_regular</item>
     </style>
+    <style name="FieldLabel" parent="Bold">
+        <item name="android:textSize">15sp</item>
+        <item name="android:layout_marginTop">18dp</item>
+        <item name="android:layout_marginBottom">7dp</item>
+    </style>
+
+    <!-- Barra de pestanyes -->
+    <style name="NavTab" parent="Bold">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/on_field</item>
+        <item name="android:drawablePadding">3dp</item>
+        <item name="android:paddingTop">7dp</item>
+        <item name="android:paddingBottom">7dp</item>
+    </style>
+    <style name="Rule">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:background">@color/line</item>
+    </style>
+    <style name="Rule.Strong"><item name="android:layout_height">2dp</item><item name="android:background">@color/ink</item></style>
 </resources>

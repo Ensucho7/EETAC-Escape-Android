@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <TextView android:id="@+id/title" style="@style/Display.H1" android:text="El plànol, a trossos" />
+    <TextView android:id="@+id/lead" style="@style/Body.Lead" android:layout_marginTop="16dp" />
+    <edu.estudiantat.upc.EETACEscape.PlanView android:id="@+id/map" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="36dp" />
+    <LinearLayout android:id="@+id/fragments" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:orientation="vertical" />
+    <TextView style="@style/Display.H2" android:layout_marginTop="36dp" android:text="A la motxilla" />
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:nestedScrollingEnabled="false" />
+    <TextView android:id="@+id/empty" style="@style/Body" android:layout_marginTop="8dp" android:background="@drawable/bg_empty" android:padding="28dp" android:visibility="gone" />
+</LinearLayout>

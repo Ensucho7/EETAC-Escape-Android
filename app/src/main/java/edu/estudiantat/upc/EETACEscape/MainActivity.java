@@ -2,19 +2,26 @@ package edu.estudiantat.upc.EETACEscape;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import androidx.core.content.ContextCompat;
+
+import java.util.Collections;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -24,60 +31,101 @@ public class MainActivity extends AppCompatActivity {
     private EditText editUsername;
     private EditText editPassword;
     private EditText editEmail;
-    private ProgressBar progressBar;
     private TextView textStatus;
+    private Button buttonSubmit;
     private ApiService api;
     private boolean registering;
     private TextView tabLogin, tabRegister;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Ui.applyLight(this);
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT));
         setContentView(R.layout.activity_main);
+        View form = findViewById(R.id.form);
+        int formBottom = form.getPaddingBottom();
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets keyboard = insets.getInsets(WindowInsetsCompat.Type.ime());
+            v.setPadding(bars.left, bars.top, bars.right, keyboard.bottom);
+            form.setPadding(form.getPaddingLeft(), form.getPaddingTop(), form.getPaddingRight(), formBottom + bars.bottom);
             return insets;
         });
 
         editUsername = findViewById(R.id.editUsername);
         editPassword = findViewById(R.id.editPassword);
         editEmail = findViewById(R.id.editEmail);
-        progressBar = findViewById(R.id.progressBar);
         textStatus = findViewById(R.id.textStatus);
         api = RetrofitClient.getApiService();
 
-        ((TextView) findViewById(R.id.brand)).setText(Ui.wordmark(this));
+        Ui.wireSwitch(findViewById(R.id.lightSwitch));
+        PlanView plan = findViewById(R.id.loginPlan);
+        plan.setOnField();
+        plan.setPlayer(PlanView.START, Collections.emptyList());
+        buttonSubmit = findViewById(R.id.buttonSubmit);
         tabLogin = findViewById(R.id.tabLogin);
         tabRegister = findViewById(R.id.tabRegister);
         tabLogin.setOnClickListener(v -> setMode(false));
         tabRegister.setOnClickListener(v -> setMode(true));
-        findViewById(R.id.buttonSubmit).setOnClickListener(v -> { if (registering) register(); else login(); });
+        buttonSubmit.setOnClickListener(v -> submit());
+        editPassword.setOnEditorActionListener((v, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_DONE) return false;
+            submit();
+            return true;
+        });
+        setMode(savedInstanceState != null && savedInstanceState.getBoolean("registering"));
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("registering", registering);
     }
 
     private void setMode(boolean register) {
         registering = register;
-        tabLogin.setBackgroundResource(register ? 0 : R.drawable.bg_tab_on);
-        tabRegister.setBackgroundResource(register ? R.drawable.bg_tab_on : 0);
-        tabLogin.setTextColor(ContextCompat.getColor(this, register ? R.color.muted : R.color.ink));
-        tabRegister.setTextColor(ContextCompat.getColor(this, register ? R.color.ink : R.color.muted));
-        ((TextView) findViewById(R.id.formTitle)).setText(register ? "Comença la carrera" : "Hola de nou");
+        styleTab(tabLogin, !register);
+        styleTab(tabRegister, register);
+        ((TextView) findViewById(R.id.formTitle)).setText(register ? "Nou a l'escola" : "Hola de nou");
         ((TextView) findViewById(R.id.formLead)).setText(register
-                ? "Crea un usuari. Començaràs amb ECTS per a la botiga." : "Entra amb el teu usuari del joc.");
-        ((TextView) findViewById(R.id.buttonSubmit)).setText(register ? "Crea el compte  →" : "Entra  →");
+                ? "El mateix compte et servirà a l'app i al web." : "Fes servir el mateix usuari que al web.");
+        buttonSubmit.setText(register ? "Crea el compte" : "Entra");
         findViewById(R.id.emailGroup).setVisibility(register ? View.VISIBLE : View.GONE);
         textStatus.setText("");
+    }
+
+    private void styleTab(TextView tab, boolean on) {
+        tab.setBackgroundResource(on ? R.drawable.bg_tab_on : 0);
+        tab.setTextColor(ContextCompat.getColor(this, on ? R.color.on_accent : R.color.ink));
+        tab.setSelected(on);
+    }
+
+    private void submit() {
+        // Sense teclat es veu el missatge que surt sota el botó
+        WindowCompat.getInsetsController(getWindow(), editPassword).hide(WindowInsetsCompat.Type.ime());
+        if (registering) register(); else login();
+    }
+
+    private void setBusy(boolean busy) {
+        for (View v : new View[]{buttonSubmit, tabLogin, tabRegister}) v.setEnabled(!busy);
+        buttonSubmit.setAlpha(busy ? .45f : 1f);
+    }
+
+    private void showStatus(String message, boolean error) {
+        textStatus.setText(message);
+        textStatus.setTextColor(ContextCompat.getColor(this, error ? R.color.stop : R.color.accent));
     }
 
     private void login() {
         String username = editUsername.getText().toString();
         String password = editPassword.getText().toString();
         if (username.equals("") || password.equals("")) {
-            textStatus.setText("Introdueix l'usuari i la contrasenya.");
+            showStatus("Introdueix l'usuari i la contrasenya.", true);
             return;
         }
-        progressBar.setVisibility(View.VISIBLE);
+        setBusy(true);
+        showStatus("Entrant…", false);
         api.login(new LoginRequest(username, password)).enqueue(new Callback<User>() {
             public void onResponse(Call<User> call, Response<User> response) {
                 showResponse("Login", response);
@@ -97,10 +145,11 @@ public class MainActivity extends AppCompatActivity {
         String password = editPassword.getText().toString();
         String email = editEmail.getText().toString();
         if (username.equals("") || password.equals("")) {
-            textStatus.setText("Introdueix l'usuari i la contrasenya.");
+            showStatus("Introdueix l'usuari i la contrasenya.", true);
             return;
         }
-        progressBar.setVisibility(View.VISIBLE);
+        setBusy(true);
+        showStatus("Creant el compte…", false);
         api.register(new User(username, password, email)).enqueue(new Callback<User>() {
             public void onResponse(Call<User> call, Response<User> response) {
                 showResponse("Registre", response);
@@ -130,16 +179,16 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showResponse(String label, Response<?> response) {
-        progressBar.setVisibility(View.INVISIBLE);
-        if (response.isSuccessful()) { textStatus.setText(""); return; }
+        setBusy(false);
         int code = response.code();
-        if (label.equals("Login") && (code == 401 || code == 404)) textStatus.setText("Usuari o contrasenya incorrectes.");
-        else if (label.equals("Registre") && code == 409) textStatus.setText("Aquest usuari ja existeix.");
-        else textStatus.setText(label + ": error " + code + ".");
+        if (response.isSuccessful()) showStatus("", false);
+        else if (label.equals("Login") && (code == 401 || code == 404)) showStatus("Usuari o contrasenya incorrectes.", true);
+        else if (label.equals("Registre") && code == 409) showStatus("Aquest usuari ja existeix.", true);
+        else showStatus(label + ": error " + code + ".", true);
     }
 
     private void showFailure(String label, Throwable t) {
-        textStatus.setText("No s'ha pogut connectar amb el servidor.");
-        progressBar.setVisibility(View.INVISIBLE);
+        setBusy(false);
+        showStatus("No s'ha pogut connectar amb el servidor.", true);
     }
 }

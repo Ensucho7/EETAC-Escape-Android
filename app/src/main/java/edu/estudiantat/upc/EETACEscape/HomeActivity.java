@@ -3,18 +3,26 @@ package edu.estudiantat.upc.EETACEscape;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.os.Bundle;
-import android.view.Gravity;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.StyleSpan;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.AccelerateInterpolator;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.SystemBarStyle;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.AppCompatButton;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -24,7 +32,7 @@ import androidx.core.widget.TextViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
-import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,31 +43,30 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class HomeActivity extends AppCompatActivity {
-    private static final String[] FRAGMENTS = {"FRAG_MV", "FRAG_CESA", "FRAG_INFO", "FRAG_ERM", "FRAG_ER"};
-    private enum Tab { HOME, SHOP, INVENTORY, RANKING, PROFILE }
+    private enum Tab { HOME, SHOP, INVENTORY, RANKING, PROFILE, ECTS }
 
     private ApiService api;
     private String userId;
-    private TextView textResponses, listTitle, eyebrow, pageTitle, pageLead, chipEcts;
-    private LinearLayout extra;
-    private ProgressBar requestProgress;
+    private User user;
+    private TextView status, purse, avatar;
+    private FrameLayout page;
+    private View requestProgress;
     private NestedScrollView scroll;
-    private ListAdapter adapter;
     private final Map<Tab, TextView> tabs = new LinkedHashMap<>();
+    private final Map<String, String> names = new HashMap<>();
     private int pendingRequests;
     private boolean sessionValid;
-    private Tab current = Tab.HOME;
-    private User user;
-    private TextView balanceView, deltaView;
-    private final Map<String, Item> catalog = new HashMap<>();
-    private final Map<String, String> names = new HashMap<>();
+    private Tab current = Tab.HOME, previous = Tab.HOME;
+    private OnBackPressedCallback backFromEcts;
+    private CheckoutDialog checkout;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
+        Ui.applyLight(this);
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));
         setContentView(R.layout.activity_home);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
@@ -68,31 +75,42 @@ public class HomeActivity extends AppCompatActivity {
         if (userId == null || userId.trim().isEmpty()) { logout(); return; }
         api = RetrofitClient.getApiService();
 
-        ((TextView) findViewById(R.id.brand)).setText(Ui.wordmark(this));
-        textResponses = findViewById(R.id.textResponses);
-        listTitle = findViewById(R.id.listTitle);
-        eyebrow = findViewById(R.id.eyebrow);
-        pageTitle = findViewById(R.id.pageTitle);
-        pageLead = findViewById(R.id.pageLead);
-        chipEcts = findViewById(R.id.chipEcts);
-        extra = findViewById(R.id.extra);
+        page = findViewById(R.id.page);
+        status = findViewById(R.id.status);
+        purse = findViewById(R.id.purse);
+        avatar = findViewById(R.id.avatar);
         scroll = findViewById(R.id.scroll);
         requestProgress = findViewById(R.id.requestProgress);
-        RecyclerView recycler = findViewById(R.id.recyclerList);
-        recycler.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new ListAdapter();
-        recycler.setAdapter(adapter);
+        Ui.wireSwitch(findViewById(R.id.lightSwitch));
 
         tabs.put(Tab.HOME, findViewById(R.id.tabHome));
         tabs.put(Tab.SHOP, findViewById(R.id.tabShop));
         tabs.put(Tab.INVENTORY, findViewById(R.id.tabInventory));
         tabs.put(Tab.RANKING, findViewById(R.id.tabRanking));
         tabs.put(Tab.PROFILE, findViewById(R.id.tabProfile));
-        for (Map.Entry<Tab, TextView> e : tabs.entrySet()) {
-            e.getValue().setOnClickListener(v -> { if (sessionValid && pendingRequests == 0) open(e.getKey()); });
+        for (Map.Entry<Tab, TextView> e : tabs.entrySet()) e.getValue().setOnClickListener(v -> go(e.getKey()));
+        purse.setOnClickListener(v -> go(Tab.ECTS));
+        avatar.setOnClickListener(v -> go(Tab.PROFILE));
+        backFromEcts = new OnBackPressedCallback(false) {
+            @Override public void handleOnBackPressed() { go(previous); }
+        };
+        getOnBackPressedDispatcher().addCallback(this, backFromEcts);
+        if (savedInstanceState != null) {
+            current = Tab.valueOf(savedInstanceState.getString("tab", Tab.HOME.name()));
+            previous = Tab.valueOf(savedInstanceState.getString("previous", Tab.HOME.name()));
         }
-        chipEcts.setOnClickListener(v -> { if (sessionValid) open(Tab.SHOP); });
         validateSession();
+    }
+
+    @Override protected void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString("tab", current.name());
+        out.putString("previous", previous.name());
+    }
+
+    @Override protected void onDestroy() {
+        if (checkout != null) checkout.dismiss();
+        super.onDestroy();
     }
 
     /* ---------- Sessió i navegació ---------- */
@@ -102,653 +120,633 @@ public class HomeActivity extends AppCompatActivity {
             if (!userId.equals(u.getId())) { logout(); return; }
             sessionValid = true;
             setUser(u);
-            open(Tab.HOME);
+            open(current);
         });
     }
 
     private void setUser(User u) {
         user = u;
-        chipEcts.setText(Ui.number(u.getEcts()) + " ECTS");
+        purse.setText(Ui.number(u.getEcts()) + " ECTS");
+        avatar.setText(Ui.initial(u.getUsername()));
+    }
+
+    private void go(Tab tab) {
+        if (!sessionValid) validateSession();
+        else if (pendingRequests == 0) open(tab);
     }
 
     private void open(Tab tab) {
+        if (tab != Tab.ECTS) previous = tab;
+        else if (current != Tab.ECTS) previous = current;
         current = tab;
+        backFromEcts.setEnabled(tab == Tab.ECTS);
         for (Map.Entry<Tab, TextView> e : tabs.entrySet()) {
-            int color = ContextCompat.getColor(this, e.getKey() == tab ? R.color.accent : R.color.muted);
+            boolean on = e.getKey() == tab;
+            int color = color(on ? R.color.field : R.color.on_field);
             e.getValue().setTextColor(color);
             TextViewCompat.setCompoundDrawableTintList(e.getValue(), ColorStateList.valueOf(color));
-            e.getValue().setSelected(e.getKey() == tab);
+            e.getValue().setBackgroundResource(on ? R.drawable.bg_nav_on : 0);
+            e.getValue().setSelected(on);
         }
-        extra.removeAllViews();
-        adapter.setRows(new ArrayList<>());
-        listTitle.setVisibility(View.GONE);
-        pageLead.setVisibility(View.GONE);
-        textResponses.setText("");
+        purse.setSelected(tab == Tab.ECTS);
+        purse.setTextColor(color(tab == Tab.ECTS ? R.color.field : R.color.on_field));
+        status.setVisibility(View.GONE);
         scroll.scrollTo(0, 0);
         switch (tab) {
             case HOME: showHome(); break;
-            case SHOP: listShop(); break;
+            case SHOP: showShop(); break;
             case INVENTORY: showInventory(); break;
             case RANKING: showRanking(); break;
             case PROFILE: showProfile(); break;
+            case ECTS: showEcts(); break;
         }
     }
 
-    private void header(String label, String title, String lead) {
-        eyebrow.setText(label);
-        pageTitle.setText(title);
-        pageLead.setText(lead == null ? "" : lead);
-        pageLead.setVisibility(lead == null ? View.GONE : View.VISIBLE);
+    private View show(int layout) {
+        page.removeAllViews();
+        return getLayoutInflater().inflate(layout, page, true);
     }
 
-    private void display(String title, List<ListAdapter.Row> rows, String empty) {
-        listTitle.setText(title == null ? "" : title);
-        listTitle.setVisibility(title == null ? View.GONE : View.VISIBLE);
-        adapter.setRows(rows);
-        textResponses.setText(rows.isEmpty() && empty != null ? empty : "");
-    }
+    /* ---------- Inici: el plànol i la fitxa de l'aula triada ---------- */
 
-    /* ---------- Inici ---------- */
+    private List<Level> levels = new ArrayList<>();
+    private Level selected;
+    private ListAdapter<Hint> hints;
+    private final Map<String, String> unlocked = new HashMap<>();
 
     private void showHome() {
-        header(greeting() + ", " + user.getUsername(), "Següent parada:", null);
-        enqueue(api.getLevels(), "Nivells", levels -> {
-            levels.sort((a, b) -> Integer.compare(a.getOrdre(), b.getOrdre()));
-            Level next = null;
-            for (Level l : levels) if (l.getOrdre() == user.getNivellActual()) next = l;
-            if (next == null && !levels.isEmpty()) next = levels.get(0);
-            final Level target = next;
-            if (target != null) {
-                pageTitle.setText("Següent parada:\n" + Ui.levelCode(target) + ".");
-                pageLead.setText(target.getOrdre() == 6
-                        ? "Supera " + Ui.levelName(target) + " amb els cinc fragments i escapa de l'EETAC."
-                        : "Supera " + Ui.levelName(target) + " i guanyaràs " + target.getRecompensaEcts() + " ECTS i un fragment nou.");
-                pageLead.setVisibility(View.VISIBLE);
-            }
-
-            LinearLayout actions = row(12);
-            actions.setPadding(0, dp(20), 0, 0);
-            AppCompatButton play = button("Continua al joc  →", true);
-            play.setOnClickListener(v -> newGame());
-            actions.addView(play, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            AppCompatButton hints = button("Pistes", false);
-            hints.setOnClickListener(v -> { if (target != null) showHints(target); });
-            actions.addView(hints);
-            extra.addView(actions);
-
-            extra.addView(routeCard(levels));
-            loadHomeStats();
+        show(R.layout.page_home);
+        findViewById(R.id.play).setOnClickListener(v -> newGame());
+        ((PlanView) findViewById(R.id.map)).setOnPick(code -> {
+            for (Level l : levels) if (Ui.levelCode(l).equals(code)) selectRoom(l);
         });
-    }
+        findViewById(R.id.goRoom).setOnClickListener(v -> setLevel(selected));
+        hints = list(R.id.hints, R.layout.item_hint, (row, hint, i) -> {
+            String text = unlocked.get(hint.getId());
+            row.text(R.id.hintText, text != null ? text : "Hi ha una pista per a aquesta aula.");
+            TextView buy = row.text(R.id.hintBuy, "Compra-la per " + hint.getCost() + " ECTS");
+            buy.setVisibility(text != null ? View.GONE : View.VISIBLE);
+            buy.setOnClickListener(v -> useHint(hint));
+        });
+        homeFacts(0, 0, 0, 0);
 
-    private View routeCard(List<Level> levels) {
-        LinearLayout card = column(0);
-        card.setBackgroundResource(R.drawable.bg_surface);
-        card.setPadding(dp(20), dp(20), dp(20), dp(12));
-        marginTop(card, 24);
-
-        int done = 0;
-        for (Level l : levels) if (l.getOrdre() < user.getNivellActual()) done++;
-        LinearLayout head = row(10);
-        TextView label = text("La teva ruta", R.style.Label);
-        head.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        head.addView(Ui.segBar(this, levels.size(), done));
-        head.addView(text(done + "/" + levels.size(), R.style.Label));
-        head.setPadding(0, 0, 0, dp(16));
-        card.addView(head);
-
-        for (int i = 0; i < levels.size(); i++) {
-            Level level = levels.get(i);
-            int state = level.getOrdre() < user.getNivellActual() ? StationView.DONE
-                    : level.getOrdre() == user.getNivellActual() ? StationView.CURRENT : StationView.LOCKED;
-            boolean last = i == levels.size() - 1;
-            boolean nextDone = !last && levels.get(i + 1).getOrdre() <= user.getNivellActual();
-
-            LinearLayout stop = row(14);
-            stop.setPadding(0, 0, 0, 0);
-            stop.setMinimumHeight(dp(60));
-            stop.setGravity(Gravity.TOP);
-            stop.setBackgroundResource(outValue());
-            stop.setOnClickListener(v -> levelOptions(level));
-            stop.setContentDescription(Ui.levelName(level));
-
-            FrameLayout mark = new FrameLayout(this);
-            if (!last) {
-                View line = new View(this);
-                line.setBackgroundColor(ContextCompat.getColor(this, nextDone ? R.color.accent : R.color.line));
-                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(6), ViewGroup.LayoutParams.MATCH_PARENT);
-                lp.gravity = Gravity.CENTER_HORIZONTAL;
-                lp.topMargin = dp(22);
-                mark.addView(line, lp);
-            }
-            StationView station = new StationView(this);
-            station.setStation(Ui.levelCode(level), state);
-            mark.addView(station, new FrameLayout.LayoutParams(dp(44), dp(44)));
-            stop.addView(mark, new LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.MATCH_PARENT));
-
-            LinearLayout texts = column(0);
-            texts.setPadding(0, dp(4), 0, dp(12));
-            TextView code = text(Ui.levelCode(level), R.style.Label);
-            if (state != StationView.LOCKED) code.setTextColor(ContextCompat.getColor(this, R.color.accent));
-            TextView name = text(Ui.levelName(level), R.style.Body);
-            if (state == StationView.LOCKED) name.setTextColor(ContextCompat.getColor(this, R.color.muted));
-            texts.addView(code);
-            texts.addView(name);
-            stop.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            card.addView(stop);
-        }
-        TextView hint = text("Toca una estació per canviar de nivell o veure'n les pistes.", R.style.Body_Small);
-        hint.setPadding(0, dp(4), 0, 0);
-        card.addView(hint);
-        return card;
-    }
-
-    private void loadHomeStats() {
+        enqueue(api.getLevels(), "Aules", list -> {
+            if (current != Tab.HOME) return;
+            list.sort((a, b) -> Integer.compare(a.getOrdre(), b.getOrdre()));
+            levels = list;
+            if (levels.isEmpty()) { showStatus("El servidor no té cap aula carregada.", true); return; }
+            renderHome();
+            selectRoom(currentLevel());
+        });
         enqueue(api.getUserGames(userId), "Partides", games -> enqueue(api.getInventory(userId), "Inventari", inventory -> {
             if (current != Tab.HOME) return;
-            int fragments = countFragments(inventory);
-            int best = 0, time = 0;
-            for (GameSession g : games) {
-                if (g.isCompletat()) best = Math.max(best, g.getPuntuacio());
-                time += g.getTempsEmprat();
-            }
-            LinearLayout grid = column(12);
-            marginTop(grid, 16);
-            LinearLayout r1 = row(12), r2 = row(12);
-            r1.addView(stat("Saldo", Ui.number(user.getEcts()), "ECTS disponibles"), weight());
-            r1.addView(stat("Fragments", fragments + "/5", "Els 5 obren EG"), weight());
-            r2.addView(stat("Millor", best > 0 ? Ui.number(best) : "—", best > 0 ? "punts" : "Cap partida acabada"), weight());
-            r2.addView(stat("Partides", String.valueOf(games.size()), games.isEmpty() ? "Comença al joc" : Ui.time(time)), weight());
-            grid.addView(r1);
-            grid.addView(r2);
-            extra.addView(grid);
+            homeFacts(fragments(inventory).size(), bestScore(games), games.size(), totalTime(games));
         }));
     }
 
-    private void levelOptions(Level level) {
-        if (pendingRequests != 0 || !sessionValid) return;
-        boolean isCurrent = level.getOrdre() == user.getNivellActual();
-        String[] options = isCurrent ? new String[]{"Consultar pistes"} : new String[]{"Seleccionar nivell", "Consultar pistes"};
-        new AlertDialog.Builder(this).setTitle(Ui.levelCode(level) + " · " + Ui.levelName(level))
-                .setItems(options, (dialog, which) -> {
-                    if (!isCurrent && which == 0) setLevel(level);
-                    else showHints(level);
-                }).setNegativeButton("Cancel·la", null).show();
+    private void homeFacts(int fragments, int best, int games, int time) {
+        facts(Ui.number(user.getEcts()), "ECTS disponibles",
+                fragments + " de 5", "Fragments del plànol",
+                best > 0 ? Ui.number(best) : "Cap", "Millor puntuació",
+                String.valueOf(games), games > 0 ? "Partides, " + Ui.time(time) + " en total" : "Partides");
+    }
+
+    private Level currentLevel() {
+        for (Level l : levels) if (l.getOrdre() == user.getNivellActual()) return l;
+        return levels.get(0);
+    }
+
+    private void renderHome() {
+        Level here = currentLevel();
+        List<String> done = new ArrayList<>();
+        for (Level l : levels) if (l.getOrdre() < user.getNivellActual()) done.add(Ui.levelCode(l));
+        ((PlanView) findViewById(R.id.map)).setPlayer(Ui.levelCode(here), done);
+
+        SpannableString title = new SpannableString("• Ets a " + Ui.levelCode(here));
+        title.setSpan(new DotSpan(color(R.color.you)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        TextView titleView = findViewById(R.id.title);
+        titleView.setText(title);
+        titleView.setContentDescription("Ets a " + Ui.levelCode(here));
+        int left = levels.size() - here.getOrdre();
+        ((TextView) findViewById(R.id.lead)).setText(left > 0
+                ? user.getUsername() + ", supera " + Ui.levelName(here) + " i et "
+                    + (left == 1 ? "quedarà 1 aula" : "quedaran " + left + " aules") + " fins a la sortida."
+                : user.getUsername() + ", és l'última aula. Amb els cinc fragments, la porta s'obre.");
+    }
+
+    /** Triar una aula només n'ensenya la fitxa; el nivell canvia amb el botó. */
+    private void selectRoom(Level level) {
+        selected = level;
+        String code = Ui.levelCode(level);
+        ((PlanView) findViewById(R.id.map)).setSelectedRoom(code);
+        boolean here = level.getOrdre() == user.getNivellActual(), done = level.getOrdre() < user.getNivellActual();
+        findViewById(R.id.sheet).setVisibility(View.VISIBLE);
+        ((StationView) findViewById(R.id.roomMark)).setStation(code, false);
+        ((TextView) findViewById(R.id.roomName)).setText(Ui.levelName(level));
+        ((TextView) findViewById(R.id.roomState)).setText(here ? "Hi ets ara" : done ? "Superada" : "Pendent");
+        ((TextView) findViewById(R.id.roomReward)).setText(Ui.number(level.getRecompensaEcts()) + " ECTS"
+                + (level.getOrdre() < 6 ? " i un fragment" : " i la sortida"));
+        TextView goRoom = findViewById(R.id.goRoom);
+        goRoom.setText("Vés a " + code);
+        goRoom.setVisibility(here ? View.GONE : View.VISIBLE);
+
+        hints.setRows(Collections.emptyList());
+        View noHints = findViewById(R.id.noHints);
+        noHints.setVisibility(View.GONE);
+        enqueue(api.getHints(level.getId()), "Pistes", list -> {
+            if (current != Tab.HOME || selected != level) return;
+            hints.setRows(list);
+            noHints.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+        });
     }
 
     private void setLevel(Level level) {
-        enqueue(api.updateLevel(userId, new LevelRequest(level.getOrdre())), "Canvi de nivell", u -> {
+        if (pendingRequests != 0) return;
+        enqueue(api.updateLevel(userId, new LevelRequest(level.getOrdre())), "Canvi d'aula", u -> {
             setUser(u);
-            open(Tab.HOME);
-            textResponses.setText("Nivell canviat a " + Ui.levelName(level) + ".");
+            renderHome();
+            selectRoom(level);
+            showStatus("Ara ets a " + Ui.levelName(level) + ".", false);
         });
     }
 
-    private void showHints(Level level) {
-        enqueue(api.getHints(level.getId()), "Pistes", hints -> {
-            List<ListAdapter.Row> rows = new ArrayList<>();
-            for (Hint hint : hints) rows.add(hintRow(level, hint, false));
-            display("Pistes · " + Ui.levelCode(level), rows, "Aquesta assignatura no té pistes.");
-            scroll.post(() -> scroll.smoothScrollTo(0, listTitle.getTop()));
-        });
-    }
-
-    private ListAdapter.Row hintRow(Level level, Hint hint, boolean unlocked) {
-        if (unlocked) return new ListAdapter.Row(hint.getText(), "Desbloquejada", "", null, "", "✓");
-        return new ListAdapter.Row("Pista amagada", "Costa " + hint.getCost() + " ECTS",
-                "Desbloqueja", () -> useHint(level, hint), "", "?");
-    }
-
-    private void useHint(Level level, Hint hint) {
+    private void useHint(Hint hint) {
         if (pendingRequests != 0) return;
         enqueue(api.useHint(userId, hint.getId()), "Pista", used -> {
-            enqueue(api.getUser(userId), "Perfil", this::setUser);
-            List<ListAdapter.Row> rows = new ArrayList<>();
-            rows.add(hintRow(level, used, true));
-            display("Pistes · " + Ui.levelCode(level), rows, null);
-            textResponses.setText("Has gastat " + hint.getCost() + " ECTS.");
+            unlocked.put(hint.getId(), used.getText());
+            hints.notifyDataSetChanged();
+            showStatus("Pista comprada per " + hint.getCost() + " ECTS.", false);
+            int before = user.getEcts();
+            enqueue(api.getUser(userId), "Perfil", u -> {
+                setUser(u);
+                LinearLayout facts = findViewById(R.id.facts);
+                if (current == Tab.HOME && facts != null) Ui.countTo(facts.findViewById(R.id.factValue), before, u.getEcts(), 500);
+            });
         });
     }
 
     private void newGame() {
-        if (!sessionValid || pendingRequests != 0) return;
         new AlertDialog.Builder(this).setTitle("Començar joc")
                 .setMessage("La connexió amb Unity encara no està disponible.")
                 .setPositiveButton("D'acord", null).show();
     }
 
-    /* ---------- Botiga ---------- */
+    /* ---------- Botiga: la màquina expenedora ---------- */
 
-    private void listShop() {
-        header("Botiga", "Equipa't abans de la propera classe.", null);
-        LinearLayout bal = row(8);
-        bal.setGravity(Gravity.BOTTOM);
-        marginTop(bal, 20);
-        LinearLayout col = column(4);
-        col.addView(text("El teu saldo", R.style.Label));
-        LinearLayout value = row(6);
-        value.setGravity(Gravity.BOTTOM);
-        balanceView = text(Ui.number(user.getEcts()), R.style.Number);
-        balanceView.setTextSize(30);
-        value.addView(balanceView);
-        value.addView(text("ECTS", R.style.Label));
-        deltaView = text("", R.style.Number);
-        deltaView.setTextSize(16);
-        deltaView.setAlpha(0f);
-        value.addView(deltaView);
-        col.addView(value);
-        bal.addView(col);
-        extra.addView(bal);
-        View spacer = new View(this);
-        extra.addView(spacer, new LinearLayout.LayoutParams(1, dp(16)));
+    private Item chosen;
+    private RecyclerView shelves;
 
+    private void showShop() {
+        show(R.layout.page_shop);
+        findViewById(R.id.glass).setClipToOutline(true);
+        ((TextView) findViewById(R.id.balance)).setText(Ui.number(user.getEcts()));
+        TextView recharge = findViewById(R.id.recharge);
+        link(recharge);
+        recharge.setOnClickListener(v -> go(Tab.ECTS));
+        findViewById(R.id.buy).setOnClickListener(v -> buyItem(chosen));
+        shelves = findViewById(R.id.shelves);
+        chosen = null;
+        ListAdapter<Item> adapter = list(R.id.shelves, R.layout.item_shelf, (row, item, i) -> {
+            LinearLayout units = row.find(R.id.units);
+            for (int n = 0; n < units.getChildCount(); n++) ((ImageView) units.getChildAt(n)).setImageResource(Ui.artFor(item.getId()));
+            row.text(R.id.shelfName, Ui.itemName(item.getId(), item));
+            row.text(R.id.shelfPrice, Ui.number(item.getPreu()) + " ECTS");
+            boolean on = item == chosen;
+            row.find(R.id.rail).setBackgroundColor(on ? color(R.color.warn) : 0xFFC9D8D0);
+            row.itemView.setSelected(on);
+            row.itemView.setTag(item.getId());
+            row.itemView.setOnClickListener(v -> choose(item));
+        });
         enqueue(api.getShopItems(), "Botiga", items -> {
-            List<ListAdapter.Row> rows = new ArrayList<>();
-            catalog.clear();
-            for (Item item : items) {
-                catalog.put(item.getId(), item);
-                rows.add(new ListAdapter.Row(Ui.itemName(item.getId(), item), Ui.itemDescription(item.getId(), item),
-                        "Comprar", () -> buyItem(item), item.getId(), Ui.number(item.getPreu())).card());
-            }
-            display(null, rows, "No hi ha objectes a la botiga.");
+            if (current != Tab.SHOP) return;
+            adapter.setRows(items);
+            if (items.isEmpty()) showStatus("La màquina és buida. Torna-hi més tard.", false);
+            else choose(items.get(0));
         });
     }
 
+    private void choose(Item item) {
+        chosen = item;
+        if (shelves.getAdapter() != null) shelves.getAdapter().notifyDataSetChanged();
+        ((TextView) findViewById(R.id.productName)).setText(Ui.itemName(item.getId(), item));
+        ((TextView) findViewById(R.id.productText)).setText(Ui.itemDescription(item.getId(), item));
+        ((TextView) findViewById(R.id.productPrice)).setText(Ui.number(item.getPreu()) + " ECTS");
+        findViewById(R.id.buy).setVisibility(View.VISIBLE);
+    }
+
     private void buyItem(Item item) {
-        if (pendingRequests != 0) return;
-        if (user.getEcts() < item.getPreu()) {
-            textResponses.setText("No tens prou ECTS per a " + Ui.itemName(item.getId(), item) + ".");
+        if (pendingRequests != 0 || item == null) return;
+        String name = Ui.itemName(item.getId(), item);
+        int before = user.getEcts();
+        if (before < item.getPreu()) {
+            showStatus("Et falten " + (item.getPreu() - before) + " ECTS per comprar " + name + ".", true);
             return;
         }
-        int before = user.getEcts();
         enqueue(api.buyItem(userId, new InventoryRequest(item.getId(), 1)), "Compra", bought ->
                 enqueue(api.getUser(userId), "Perfil", u -> {
                     setUser(u);
-                    if (balanceView != null) Ui.countTo(balanceView, before, u.getEcts());
-                    if (deltaView != null) Ui.floatDelta(deltaView, u.getEcts() - before);
-                    achievement("Objecte comprat", Ui.itemName(item.getId(), item) + " · a l'inventari");
+                    showStatus("", false);
+                    Ui.countTo(findViewById(R.id.balance), before, u.getEcts(), 500);
+                    TextView delta = findViewById(R.id.delta);
+                    Ui.floatDelta(delta, u.getEcts() - before);
+                    delta.setTextColor(0xFFFF7A80); // la pantalleta sempre és fosca
+                    vend(item, () -> toast(name + " comprat", "El tens a l'inventari"));
                 }));
+    }
+
+    /** El producte cau a la safata i la màquina reposa el forat. */
+    private void vend(Item item, Runnable after) {
+        View shelf = shelves.findViewWithTag(item.getId());
+        if (shelf == null || Ui.animationsOff(this)) { after.run(); return; }
+        LinearLayout units = shelf.findViewById(R.id.units);
+        View unit = units.getChildAt((int) (Math.random() * units.getChildCount()));
+        FrameLayout glass = findViewById(R.id.glass);
+        View tray = findViewById(R.id.tray);
+        Rect from = new Rect(0, 0, unit.getWidth(), unit.getHeight());
+        glass.offsetDescendantRectToMyCoords(unit, from);
+
+        ImageView falling = new ImageView(this);
+        falling.setImageResource(Ui.artFor(item.getId()));
+        glass.addView(falling, 1, new FrameLayout.LayoutParams(from.width(), from.height()));
+        falling.setX(from.left);
+        falling.setY(from.top);
+        unit.setAlpha(0f);
+        falling.animate().scaleX(1.12f).scaleY(1.12f).setDuration(200).withEndAction(() ->
+                falling.animate().y(glass.getHeight()).rotation(70).setInterpolator(new AccelerateInterpolator()).setDuration(600)
+                        .withEndAction(() -> {
+                            glass.removeView(falling);
+                            tray.animate().translationY(Ui.dp(this, 5)).setDuration(90)
+                                    .withEndAction(() -> tray.animate().translationY(0).setDuration(200).start()).start();
+                            unit.setTranslationY(-Ui.dp(this, 24));
+                            unit.animate().alpha(1f).translationY(0).setDuration(400).start();
+                            after.run();
+                        }).start()).start();
     }
 
     /* ---------- Inventari ---------- */
 
     private void showInventory() {
-        header("Inventari", "La teva motxilla.", null);
+        show(R.layout.page_inventory);
+        renderFragments(Collections.emptyList());
+        TextView empty = findViewById(R.id.empty);
+        SpannableString text = new SpannableString("No hi portes res. Compra alguna cosa a la màquina");
+        text.setSpan(new android.text.style.UnderlineSpan(), 18, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        empty.setText(text);
+        empty.setOnClickListener(v -> go(Tab.SHOP));
+
+        Map<String, Item> catalog = new HashMap<>();
+        ListAdapter<InventoryItem> objects = list(R.id.list, R.layout.item_object, (row, entry, i) -> {
+            String id = entry.getItemId();
+            Item info = catalog.get(id);
+            ((ImageView) row.find(R.id.objArt)).setImageResource(Ui.artFor(id));
+            row.text(R.id.objName, Ui.itemName(id, info));
+            row.text(R.id.objText, Ui.itemDescription(id, info));
+            row.text(R.id.objQty, "×" + entry.getQuantitat());
+            row.text(R.id.objReturn, info != null ? "Retorna'n un per " + info.getPreu() + " ECTS" : "Retorna'n un")
+                    .setOnClickListener(v -> returnItem(id, Ui.itemName(id, info)));
+        });
         enqueue(api.getShopItems(), "Objectes", items -> {
-            catalog.clear();
             for (Item item : items) catalog.put(item.getId(), item);
-            enqueue(api.getInventory(userId), "Inventari", inventory -> {
-                extra.removeAllViews();
-                extra.addView(fragmentsCard(inventory));
-                List<ListAdapter.Row> rows = new ArrayList<>();
-                for (InventoryItem entry : inventory) {
-                    if (entry.getQuantitat() <= 0 || entry.getItemId().startsWith("FRAG_")) continue;
-                    Item info = catalog.get(entry.getItemId());
-                    String name = Ui.itemName(entry.getItemId(), info);
-                    String detail = "× " + entry.getQuantitat() + (info != null ? " · retorna'l per +" + info.getPreu() + " ECTS" : "");
-                    rows.add(new ListAdapter.Row(name, detail, "Retorna", () -> returnItem(entry.getItemId()), entry.getItemId(), ""));
-                }
-                display("Objectes", rows, "Encara no tens objectes. Passa per la botiga.");
-            });
+            loadInventory(objects);
+        });
+        returnTo = objects;
+    }
+
+    private ListAdapter<InventoryItem> returnTo;
+
+    private void loadInventory(ListAdapter<InventoryItem> objects) {
+        enqueue(api.getInventory(userId), "Inventari", inventory -> {
+            if (current != Tab.INVENTORY) return;
+            renderFragments(fragments(inventory));
+            List<InventoryItem> rows = new ArrayList<>();
+            for (InventoryItem e : inventory) if (e.getQuantitat() > 0 && !e.getItemId().startsWith("FRAG_")) rows.add(e);
+            objects.setRows(rows);
+            findViewById(R.id.empty).setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
         });
     }
 
-    private View fragmentsCard(List<InventoryItem> inventory) {
-        int got = countFragments(inventory);
-        LinearLayout card = column(16);
-        card.setBackgroundResource(R.drawable.bg_surface);
-        card.setPadding(dp(20), dp(20), dp(20), dp(20));
-        marginTop(card, 20);
-        LinearLayout head = row(10);
-        head.addView(text("Fragments", R.style.Display_S), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        head.addView(Ui.segBar(this, 5, got));
-        card.addView(head);
-
-        LinearLayout slots = row(8);
-        for (int i = 0; i < FRAGMENTS.length; i++) {
-            boolean has = false;
-            for (InventoryItem e : inventory) if (FRAGMENTS[i].equals(e.getItemId()) && e.getQuantitat() > 0) has = true;
-            LinearLayout slot = column(8);
-            slot.setGravity(Gravity.CENTER_HORIZONTAL);
-            slot.setPadding(0, dp(14), 0, dp(10));
-            slot.setBackgroundResource(has ? R.drawable.bg_slot_got : R.drawable.bg_slot);
-            StationView sv = new StationView(this);
-            sv.setStation(Ui.STATIONS[i], has ? StationView.DONE : StationView.LOCKED);
-            if (!has) sv.setAlpha(0.45f);
-            slot.addView(sv, new LinearLayout.LayoutParams(dp(30), dp(30)));
-            TextView code = text(Ui.STATIONS[i], R.style.Label);
-            code.setGravity(Gravity.CENTER_HORIZONTAL);
-            slot.addView(code);
-            slot.setContentDescription("Fragment " + Ui.STATIONS[i] + (has ? ": obtingut" : ": pendent"));
-            slots.addView(slot, weight());
+    private void renderFragments(List<String> got) {
+        boolean all = got.size() == 5;
+        PlanView map = findViewById(R.id.map);
+        map.setFragments(got);
+        map.setContentDescription("Plànol amb " + got.size() + " de 5 fragments");
+        ((TextView) findViewById(R.id.title)).setText(all ? "El plànol, sencer" : "El plànol, a trossos");
+        ((TextView) findViewById(R.id.lead)).setText(all ? "Ja veus el camí. Entra a Expressió gràfica i surt."
+                : "Tens " + got.size() + " de 5 fragments. Cada aula que superes n'hi posa un, i amb tots cinc s'obre Expressió gràfica.");
+        LinearLayout box = findViewById(R.id.fragments);
+        box.removeAllViews();
+        for (int i = 0; i < 5; i++) {
+            String code = Ui.STATIONS[i];
+            boolean has = got.contains(code);
+            View row = getLayoutInflater().inflate(R.layout.item_fragment, box, false);
+            ((StationView) row.findViewById(R.id.fragMark)).setStation(code, !has);
+            ((TextView) row.findViewById(R.id.fragName)).setText(Ui.levelName(code));
+            ((TextView) row.findViewById(R.id.fragState)).setText(has ? "El tens" : "Pendent");
+            box.addView(row);
         }
-        card.addView(slots);
-        card.addView(text(got == 5 ? "Ja pots obrir EG." : got + "/5 · Reuneix-los tots per obrir EG", R.style.Body_Small));
-        return card;
     }
 
-    private void returnItem(String id) {
+    private void returnItem(String id, String name) {
         if (pendingRequests != 0) return;
         enqueue(api.returnItem(userId, id), "Retorn", item -> {
             enqueue(api.getUser(userId), "Perfil", this::setUser);
-            showInventory();
+            loadInventory(returnTo);
+            showStatus(name + " retornat.", false);
         });
     }
 
-    /* ---------- Rànquing ---------- */
+    /* ---------- Rànquing: registre de sortides ---------- */
 
     private void showRanking() {
-        header("Rànquing", "Qui ha escapat més ràpid.", null);
+        show(R.layout.page_ranking);
+        float[] sizes = {34, 28, 24};
+        ListAdapter<GameSession> log = list(R.id.list, R.layout.item_log, (row, g, i) -> {
+            boolean me = g.getUserId().equals(userId);
+            float size = i < 3 ? sizes[i] : 21;
+            String name = names.get(g.getUserId());
+            row.text(R.id.logPos, String.valueOf(i + 1)).setTextSize(size);
+            TextView who = row.text(R.id.logWho, (name != null ? name : "Jugador") + (me ? " (tu)" : ""));
+            who.setTextSize(size);
+            who.setTextColor(color(me ? R.color.you : R.color.ink));
+            row.text(R.id.logTime, Ui.time(g.getTempsEmprat()));
+            TextView score = row.text(R.id.logScore, Ui.number(g.getPuntuacio()));
+            score.setTextSize(size);
+            score.setTextColor(color(me ? R.color.you : R.color.ink));
+        });
         enqueue(api.getRanking(), "Rànquing", games -> {
+            if (current != Tab.RANKING) return;
             Map<String, GameSession> best = new LinkedHashMap<>();
-            for (GameSession g : games) if (!best.containsKey(g.getUserId())) best.put(g.getUserId(), g);
-            List<GameSession> list = new ArrayList<>(best.values());
+            for (GameSession g : games) if (best.size() < 20 && !best.containsKey(g.getUserId())) best.put(g.getUserId(), g);
+            List<GameSession> rows = new ArrayList<>(best.values());
             names.put(user.getId(), user.getUsername());
-            int[] remaining = {0};
+            findViewById(R.id.empty).setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
+
             List<String> missing = new ArrayList<>();
-            for (int i = 0; i < Math.min(list.size(), 20); i++) {
-                String id = list.get(i).getUserId();
-                if (!names.containsKey(id) && !missing.contains(id)) missing.add(id);
-            }
-            if (missing.isEmpty()) { renderRanking(list); return; }
-            remaining[0] = missing.size();
+            for (String id : best.keySet()) if (!names.containsKey(id)) missing.add(id);
+            if (missing.isEmpty()) { log.setRows(rows); return; }
+            int[] remaining = {missing.size()};
             for (String id : missing) {
                 api.getUser(id).enqueue(new Callback<User>() {
-                    @Override public void onResponse(Call<User> c, Response<User> r) {
+                    @Override public void onResponse(@NonNull Call<User> c, @NonNull Response<User> r) {
                         if (r.isSuccessful() && r.body() != null) names.put(id, r.body().getUsername());
-                        if (--remaining[0] == 0 && !isFinishing()) renderRanking(list);
+                        if (--remaining[0] == 0) log.setRows(rows);
                     }
-                    @Override public void onFailure(Call<User> c, Throwable t) {
-                        if (--remaining[0] == 0 && !isFinishing()) renderRanking(list);
+                    @Override public void onFailure(@NonNull Call<User> c, @NonNull Throwable t) {
+                        if (--remaining[0] == 0) log.setRows(rows);
                     }
                 });
             }
         });
     }
 
-    private String nameOf(String id) {
-        String n = names.get(id);
-        return n != null ? n : id;
-    }
-
-    private void renderRanking(List<GameSession> list) {
-        if (current != Tab.RANKING) return;
-        extra.removeAllViews();
-        if (list.isEmpty()) {
-            textResponses.setText("Encara no hi ha partides acabades. Sigues el primer!");
-            return;
-        }
-        LinearLayout podium = row(8);
-        podium.setGravity(Gravity.BOTTOM);
-        marginTop(podium, 28);
-        int[] order = {1, 0, 2};
-        int[] heights = {150, 110, 84};
-        int[] medals = {R.color.gold, R.color.silver, R.color.bronze};
-        for (int place : order) {
-            if (place >= list.size()) { podium.addView(new View(this), weight()); continue; }
-            GameSession g = list.get(place);
-            LinearLayout col = column(8);
-            col.setGravity(Gravity.CENTER_HORIZONTAL);
-            TextView avatar = text(Ui.initial(nameOf(g.getUserId())), R.style.Display_S);
-            avatar.setGravity(Gravity.CENTER);
-            avatar.setBackgroundResource(place == 0 ? R.drawable.bg_avatar_accent : R.drawable.bg_avatar);
-            avatar.setTextColor(ContextCompat.getColor(this, place == 0 ? R.color.on_accent : R.color.bg));
-            int size = dp(place == 0 ? 52 : 44);
-            col.addView(avatar, new LinearLayout.LayoutParams(size, size));
-            TextView n = text(nameOf(g.getUserId()), R.style.Body_Strong);
-            n.setSingleLine(true);
-            n.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            n.setGravity(Gravity.CENTER);
-            col.addView(n);
-            TextView pts = text(Ui.number(g.getPuntuacio()) + " pts", R.style.Label);
-            pts.setTextColor(ContextCompat.getColor(this, medals[place]));
-            pts.setGravity(Gravity.CENTER_HORIZONTAL);
-            col.addView(pts);
-            TextView block = text(String.valueOf(place + 1), R.style.Display_L);
-            block.setTextSize(44);
-            block.setGravity(Gravity.CENTER_HORIZONTAL);
-            block.setPadding(0, dp(16), 0, 0);
-            block.setBackgroundResource(place == 0 ? R.drawable.bg_podium_first : R.drawable.bg_podium);
-            if (place == 0) block.setTextColor(ContextCompat.getColor(this, R.color.on_accent));
-            col.addView(block, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(heights[place])));
-            podium.addView(col, weight());
-        }
-        extra.addView(podium);
-
-        List<ListAdapter.Row> rows = new ArrayList<>();
-        for (int i = 3; i < Math.min(list.size(), 20); i++) {
-            GameSession g = list.get(i);
-            boolean me = g.getUserId().equals(userId);
-            rows.add(new ListAdapter.Row(nameOf(g.getUserId()) + (me ? " (tu)" : ""), Ui.time(g.getTempsEmprat()), "", null, "",
-                    String.format(java.util.Locale.ROOT, "%02d", i + 1)).score(Ui.number(g.getPuntuacio())).highlight(me));
-        }
-        display(rows.isEmpty() ? null : "Classificació", rows, null);
-    }
-
-    /* ---------- Perfil ---------- */
+    /* ---------- Perfil: el carnet ---------- */
 
     private void showProfile() {
-        header("Perfil", "El teu expedient.", null);
+        show(R.layout.page_profile);
+        findViewById(R.id.idcard).setClipToOutline(true);
+        ((TextView) findViewById(R.id.cardRoom)).setText("Aula " + Ui.STATIONS[Math.max(0, Math.min(5, user.getNivellActual() - 1))]);
+        ((TextView) findViewById(R.id.cardAvatar)).setText(Ui.initial(user.getUsername()));
+        ((TextView) findViewById(R.id.cardName)).setText(user.getUsername());
+        TextView email = findViewById(R.id.cardEmail);
+        email.setText(user.getEmail());
+        email.setVisibility(user.getEmail() == null || user.getEmail().isEmpty() ? View.GONE : View.VISIBLE);
+        ((BarcodeView) findViewById(R.id.bars)).setUsername(user.getUsername());
+        findViewById(R.id.logout).setOnClickListener(v -> logout());
+        profileFacts(0, Collections.emptyList());
+
+        ListAdapter<GameSession> table = list(R.id.list, R.layout.item_game, (row, g, i) -> {
+            row.text(R.id.gameDate, g.getData() == null ? "Sense data" : g.getData());
+            row.text(R.id.gameInfo, (g.isCompletat() ? "Acabada" : "En curs") + ", " + Ui.time(g.getTempsEmprat()) + ", " + errors(g.getErrors()));
+            row.text(R.id.gameScore, g.isCompletat() ? Ui.number(g.getPuntuacio()) : "Pendents")
+                    .setTextColor(color(g.isCompletat() ? R.color.ink : R.color.muted));
+            row.itemView.setOnClickListener(v -> showGame(g.getId()));
+        });
         enqueue(api.getUserGames(userId), "Partides", games -> enqueue(api.getInventory(userId), "Inventari", inventory -> {
             if (current != Tab.PROFILE) return;
-            int best = 0, time = 0, hints = 0;
-            for (GameSession g : games) {
-                if (g.isCompletat()) best = Math.max(best, g.getPuntuacio());
-                time += g.getTempsEmprat();
-                hints += g.getPistesUsades();
-            }
-            LinearLayout card = column(14);
-            card.setBackgroundResource(R.drawable.bg_surface);
-            card.setPadding(dp(24), dp(24), dp(24), dp(20));
-            marginTop(card, 20);
-            LinearLayout who = row(16);
-            TextView avatar = text(Ui.initial(user.getUsername()), R.style.Display_M);
-            avatar.setGravity(Gravity.CENTER);
-            avatar.setBackgroundResource(R.drawable.bg_avatar);
-            avatar.setTextColor(ContextCompat.getColor(this, R.color.bg));
-            who.addView(avatar, new LinearLayout.LayoutParams(dp(64), dp(64)));
-            LinearLayout id = column(4);
-            id.addView(text(user.getUsername(), R.style.Display_M));
-            if (user.getEmail() != null && !user.getEmail().isEmpty()) id.addView(text(user.getEmail(), R.style.Body_Small));
-            TextView chip = text("Nivell " + user.getNivellActual() + " · " + Ui.STATIONS[Math.max(0, Math.min(5, user.getNivellActual() - 1))], R.style.Label);
-            chip.setTextColor(ContextCompat.getColor(this, R.color.accent_strong));
-            chip.setBackgroundResource(R.drawable.bg_chip);
-            chip.setPadding(dp(10), dp(5), dp(10), dp(5));
-            LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            chipLp.topMargin = dp(6);
-            id.addView(chip, chipLp);
-            who.addView(id, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            card.addView(who);
-            card.addView(divider());
-            card.addView(kv("ECTS", Ui.number(user.getEcts())));
-            card.addView(kv("Fragments", countFragments(inventory) + "/5"));
-            card.addView(kv("Temps total", Ui.time(time)));
-            extra.addView(card);
-
-            LinearLayout stats = row(10);
-            marginTop(stats, 12);
-            stats.addView(stat("Partides", String.valueOf(games.size()), null), weight());
-            stats.addView(stat("Millor", best > 0 ? Ui.number(best) : "—", null), weight());
-            stats.addView(stat("Pistes", String.valueOf(hints), null), weight());
-            extra.addView(stats);
-
-            AppCompatButton out = button("Tanca la sessió", false);
-            out.setOnClickListener(v -> logout());
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
-            lp.topMargin = dp(16);
-            extra.addView(out, lp);
-
-            List<ListAdapter.Row> rows = new ArrayList<>();
-            for (int i = games.size() - 1; i >= 0; i--) {
-                GameSession g = games.get(i);
-                rows.add(new ListAdapter.Row(g.getData(), gameSummary(g), "Detall", () -> showGame(g.getId()), "", g.isCompletat() ? "✓" : "…"));
-            }
-            display("Historial de partides", rows, "Encara no has jugat cap partida.");
+            profileFacts(fragments(inventory).size(), games);
+            List<GameSession> rows = new ArrayList<>(games);
+            Collections.reverse(rows);
+            table.setRows(rows);
+            findViewById(R.id.empty).setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
         }));
     }
 
-    private String gameSummary(GameSession game) {
-        return (game.isCompletat() ? "Completada" : "En curs") + " · " + Ui.number(game.getPuntuacio())
-                + " punts · " + Ui.time(game.getTempsEmprat());
+    private void profileFacts(int fragments, List<GameSession> games) {
+        int best = bestScore(games), used = 0;
+        for (GameSession g : games) used += g.getPistesUsades();
+        facts(Ui.number(user.getEcts()), "ECTS",
+                fragments + " de 5", "Fragments",
+                best > 0 ? Ui.number(best) : "Cap", "Millor puntuació",
+                Ui.time(totalTime(games)), "Temps jugat",
+                String.valueOf(used), "Pistes usades");
     }
 
     private void showGame(String id) {
-        if (!sessionValid || pendingRequests != 0) return;
+        if (pendingRequests != 0) return;
         enqueue(api.getGame(id), "Partida", game -> {
-            if (!userId.equals(game.getUserId())) {
-                textResponses.setText("Partida no disponible");
-                return;
-            }
-            new AlertDialog.Builder(this).setTitle("Partida · " + game.getData())
-                    .setMessage(gameSummary(game) + "\nErrors: " + game.getErrors()
+            if (!userId.equals(game.getUserId())) { showStatus("Partida no disponible.", true); return; }
+            new AlertDialog.Builder(this).setTitle("Partida del " + game.getData())
+                    .setMessage((game.isCompletat() ? "Acabada" : "En curs") + "\nPunts: " + Ui.number(game.getPuntuacio())
+                            + "\nTemps: " + Ui.time(game.getTempsEmprat()) + "\nErrors: " + game.getErrors()
                             + "\nPistes usades: " + game.getPistesUsades())
                     .setPositiveButton("Tanca", null).show();
         });
     }
 
+    private static String errors(int n) { return n == 1 ? "1 error" : n + " errors"; }
+
+    /* ---------- Paquets d'ECTS (compra simulada) ---------- */
+
+    private void showEcts() {
+        show(R.layout.page_ects);
+        ((TextView) findViewById(R.id.balance)).setText(Ui.number(user.getEcts()));
+        String strong = "El pagament és simulat.";
+        SpannableString notice = new SpannableString(strong + " És una demostració per al projecte de DSA: no es cobra res"
+                + " ni es demana cap dada bancària. Els ECTS sí que s'afegeixen al compte.");
+        notice.setSpan(new StyleSpan(android.graphics.Typeface.BOLD), 0, strong.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        ((TextView) findViewById(R.id.notice)).setText(notice);
+        ListAdapter<EctsPack> packs = list(R.id.list, R.layout.item_pack, (row, p, i) -> {
+            row.text(R.id.packName, p.getNom());
+            row.text(R.id.packEcts, Ui.number(p.getEcts()) + " ECTS");
+            row.text(R.id.packBonus, "i " + Ui.number(p.getBonus()) + " de regal").setVisibility(p.getBonus() > 0 ? View.VISIBLE : View.GONE);
+            row.text(R.id.packPrice, Ui.euros(p.getPreuCentims()));
+            TextView buy = row.find(R.id.packBuy);
+            buy.setBackgroundResource(p.isDestacat() ? R.drawable.btn_primary : R.drawable.btn_ghost);
+            buy.setTextColor(color(p.isDestacat() ? R.color.on_accent : R.color.accent));
+            buy.setContentDescription("Compra " + p.getNom() + " per " + Ui.euros(p.getPreuCentims()) + ", pagament simulat");
+            buy.setOnClickListener(v -> openCheckout(p));
+        });
+        enqueue(api.getEctsPacks(), "Paquets", list -> {
+            if (current == Tab.ECTS) packs.setRows(list);
+        });
+    }
+
+    private void openCheckout(EctsPack pack) {
+        if (pendingRequests != 0) return;
+        int before = user.getEcts();
+        checkout = new CheckoutDialog(this, pack);
+        checkout.setOnPay(() -> enqueue(api.buyEcts(userId, new EctsPurchaseRequest(pack.getId())), "Compra", receipt -> {
+            setUser(receipt.getUser());
+            checkout.paid(receipt);
+        }, checkout::failed));
+        checkout.setOnShop(() -> go(Tab.SHOP));
+        checkout.setOnDismissListener(d -> {
+            int after = user.getEcts();
+            if (after == before || current != Tab.ECTS || isFinishing() || isDestroyed()) return;
+            Ui.countTo(findViewById(R.id.balance), before, after, 900);
+            Ui.floatDelta(findViewById(R.id.delta), after - before);
+            flyCoins();
+            toast(Ui.number(after - before) + " ECTS afegits", "Ja els tens al compte");
+        });
+        checkout.show();
+    }
+
+    /** Monedes que volen fins al saldo de la capçalera. */
+    private void flyCoins() {
+        if (Ui.animationsOff(this)) return;
+        FrameLayout root = findViewById(R.id.main);
+        View balance = findViewById(R.id.balance);
+        int[] origin = new int[2], from = new int[2], to = new int[2];
+        root.getLocationInWindow(origin);
+        balance.getLocationInWindow(from);
+        purse.getLocationInWindow(to);
+        int size = Ui.dp(this, 20);
+        float tx = to[0] - origin[0] + purse.getWidth() / 2f, ty = to[1] - origin[1] + purse.getHeight() / 2f;
+        for (int i = 0; i < 12; i++) {
+            View coin = new View(this);
+            coin.setBackgroundResource(R.drawable.coin);
+            root.addView(coin, new FrameLayout.LayoutParams(size, size));
+            // El FrameLayout ja té el padding de les barres del sistema: treballem en coordenades absolutes
+            coin.setX(from[0] - origin[0] + (float) Math.random() * balance.getWidth());
+            coin.setY(from[1] - origin[1] + (float) Math.random() * balance.getHeight());
+            coin.setAlpha(0f);
+            coin.animate().alpha(1f).setStartDelay(i * 35L).setDuration(120).withEndAction(() ->
+                    coin.animate().x(tx - size / 2f).y(ty - size / 2f).scaleX(.5f).scaleY(.5f).setStartDelay(0)
+                            .setInterpolator(new AccelerateInterpolator()).setDuration(700).withEndAction(() -> {
+                                root.removeView(coin);
+                                purse.setScaleX(1.12f);
+                                purse.setScaleY(1.12f);
+                                purse.animate().scaleX(1f).scaleY(1f).setDuration(250).start();
+                            }).start()).start();
+        }
+    }
+
     /* ---------- Peces d'interfície ---------- */
 
-    private int countFragments(List<InventoryItem> inventory) {
-        int n = 0;
-        for (InventoryItem e : inventory) {
-            for (String f : FRAGMENTS) if (f.equals(e.getItemId()) && e.getQuantitat() > 0) n++;
+    private <T> ListAdapter<T> list(int id, int layout, ListAdapter.Binder<T> binder) {
+        RecyclerView recycler = findViewById(id);
+        ListAdapter<T> adapter = new ListAdapter<>(layout, binder);
+        recycler.setLayoutManager(new LinearLayoutManager(this));
+        recycler.setItemAnimator(null);
+        recycler.setAdapter(adapter);
+        return adapter;
+    }
+
+    /** Dades de dues en dues entre filets gruixuts: valor, etiqueta, valor, etiqueta… */
+    private void facts(String... data) {
+        LinearLayout box = findViewById(R.id.facts);
+        box.removeAllViews();
+        box.addView(rule());
+        for (int i = 0; i < data.length; i += 4) {
+            LinearLayout row = new LinearLayout(this);
+            for (int j = i; j < i + 4; j += 2) {
+                View fact = getLayoutInflater().inflate(R.layout.item_fact, row, false);
+                if (j < data.length) {
+                    ((TextView) fact.findViewById(R.id.factValue)).setText(data[j]);
+                    ((TextView) fact.findViewById(R.id.factLabel)).setText(data[j + 1]);
+                }
+                row.addView(fact);
+            }
+            box.addView(row);
         }
-        return n;
+        box.addView(rule());
     }
 
-    private String greeting() {
-        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        return h < 13 ? "Bon dia" : h < 20 ? "Bona tarda" : "Bona nit";
+    private View rule() {
+        View v = new View(this);
+        v.setBackgroundColor(color(R.color.ink));
+        v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 2)));
+        return v;
     }
 
-    private void achievement(String title, String detail) {
+    private List<String> fragments(List<InventoryItem> inventory) {
+        List<String> got = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            for (InventoryItem e : inventory) {
+                if (("FRAG_" + Ui.STATIONS[i]).equals(e.getItemId()) && e.getQuantitat() > 0) { got.add(Ui.STATIONS[i]); break; }
+            }
+        }
+        return got;
+    }
+    private static int bestScore(List<GameSession> games) {
+        int best = 0;
+        for (GameSession g : games) if (g.isCompletat()) best = Math.max(best, g.getPuntuacio());
+        return best;
+    }
+    private static int totalTime(List<GameSession> games) {
+        int time = 0;
+        for (GameSession g : games) time += g.getTempsEmprat();
+        return time;
+    }
+
+    private int color(int id) { return ContextCompat.getColor(this, id); }
+
+    private static void link(TextView view) { view.setPaintFlags(view.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG); }
+
+    private void showStatus(String message, boolean error) {
+        // A l'Inici l'avís surt just sota la fitxa; a la resta, al final de la pàgina
+        TextView own = page.findViewById(R.id.pageStatus);
+        TextView status = own != null ? own : this.status;
+        status.setText(message);
+        status.setTextColor(color(error ? R.color.stop : R.color.accent));
+        status.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
+        if (!message.isEmpty()) status.post(() ->
+                status.requestRectangleOnScreen(new Rect(0, 0, status.getWidth(), status.getHeight() + Ui.dp(this, 24))));
+    }
+
+    private void toast(String title, String detail) {
         View toast = findViewById(R.id.toast);
         ((TextView) findViewById(R.id.toastTitle)).setText(title);
         ((TextView) findViewById(R.id.toastDetail)).setText(detail);
         toast.animate().cancel();
         toast.setVisibility(View.VISIBLE);
         toast.setAlpha(0f);
-        toast.setTranslationY(dp(16));
-        toast.animate().alpha(1f).translationY(0).setDuration(400).withEndAction(() ->
-                toast.animate().alpha(0f).translationY(-dp(8)).setStartDelay(3000).setDuration(300)
+        toast.setTranslationY(Ui.dp(this, 24));
+        toast.announceForAccessibility(title + ". " + detail);
+        toast.animate().alpha(1f).translationY(0).setStartDelay(0).setDuration(400).withEndAction(() ->
+                toast.animate().alpha(0f).translationY(Ui.dp(this, 24)).setStartDelay(3000).setDuration(250)
                         .withEndAction(() -> toast.setVisibility(View.GONE)).start()).start();
     }
 
-    private View stat(String label, String value, String note) {
-        LinearLayout box = column(6);
-        box.setBackgroundResource(R.drawable.bg_surface_m);
-        box.setPadding(dp(16), dp(16), dp(16), dp(16));
-        box.addView(text(label, R.style.Label));
-        TextView v = text(value, R.style.Number);
-        v.setSingleLine(true);
-        box.addView(v);
-        if (note != null) box.addView(text(note, R.style.Body_Small));
-        return box;
-    }
-
-    private View kv(String key, String value) {
-        LinearLayout r = row(8);
-        r.addView(text(key, R.style.Body_Small), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        r.addView(text(value, R.style.Body_Strong));
-        return r;
-    }
-
-    private View divider() {
-        View d = new View(this);
-        d.setBackgroundColor(ContextCompat.getColor(this, R.color.line));
-        d.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
-        return d;
-    }
-
-    private AppCompatButton button(String label, boolean primary) {
-        AppCompatButton b = new AppCompatButton(this);
-        b.setText(label);
-        b.setAllCaps(false);
-        b.setStateListAnimator(null);
-        b.setBackgroundResource(primary ? R.drawable.btn_primary : R.drawable.btn_ghost);
-        TextViewCompat.setTextAppearance(b, R.style.Body_Strong);
-        b.setTextColor(ContextCompat.getColor(this, primary ? R.color.on_accent : R.color.ink));
-        b.setPadding(dp(18), 0, dp(18), dp(4));
-        b.setMinHeight(dp(52));
-        b.setMinimumHeight(dp(52));
-        return b;
-    }
-
-    private TextView text(String value, int style) {
-        TextView t = new TextView(this);
-        TextViewCompat.setTextAppearance(t, style);
-        t.setText(value);
-        return t;
-    }
-
-    private LinearLayout row(int gapDp) {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.HORIZONTAL);
-        l.setGravity(Gravity.CENTER_VERTICAL);
-        if (gapDp > 0) { l.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE); l.setDividerDrawable(gap(gapDp)); }
-        return l;
-    }
-
-    private LinearLayout column(int gapDp) {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.VERTICAL);
-        if (gapDp > 0) { l.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE); l.setDividerDrawable(gap(gapDp)); }
-        return l;
-    }
-
-    private android.graphics.drawable.Drawable gap(int dpSize) {
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setSize(dp(dpSize), dp(dpSize));
-        g.setColor(0x00000000);
-        return g;
-    }
-
-    private LinearLayout.LayoutParams weight() {
-        return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-    }
-
-    private void marginTop(View v, int dpTop) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(dpTop);
-        v.setLayoutParams(lp);
-    }
-
-    private int outValue() {
-        android.util.TypedValue tv = new android.util.TypedValue();
-        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
-        return tv.resourceId;
-    }
-
-    private int dp(float v) { return Ui.dp(this, v); }
-
     /* ---------- Xarxa ---------- */
 
-    private <T> void enqueue(Call<T> call, String label, Consumer<T> success) {
-        if (pendingRequests++ == 0) setLoading(true);
+    private <T> void enqueue(Call<T> call, String label, Consumer<T> success) { enqueue(call, label, success, null); }
+
+    private <T> void enqueue(Call<T> call, String label, Consumer<T> success, Runnable failure) {
+        if (pendingRequests++ == 0) requestProgress.setVisibility(View.VISIBLE);
         call.enqueue(new Callback<T>() {
-            @Override public void onResponse(Call<T> call, Response<T> response) {
+            @Override public void onResponse(@NonNull Call<T> call, @NonNull Response<T> response) {
                 try {
                     if (isFinishing() || isDestroyed()) return;
-                    if (response.isSuccessful() && response.body() != null) success.accept(response.body());
-                    else if (response.code() == 401 ||
+                    if (response.isSuccessful() && response.body() != null) { success.accept(response.body()); return; }
+                    if (failure != null) failure.run();
+                    if (response.code() == 401 ||
                             ((label.equals("Sessió") || label.equals("Perfil")) && response.code() == 404)) logout();
-                    else if (response.code() == 402) textResponses.setText("No tens prou ECTS.");
-                    else textResponses.setText(label + ": error " + response.code());
+                    else if (response.code() == 402) showStatus("No tens prou ECTS.", true);
+                    else showStatus(label + ": error " + response.code() + ".", true);
                 } finally { requestFinished(); }
             }
-            @Override public void onFailure(Call<T> call, Throwable error) {
+            @Override public void onFailure(@NonNull Call<T> call, @NonNull Throwable error) {
                 try {
-                    if (!isFinishing() && !isDestroyed()) textResponses.setText("No s'ha pogut connectar amb el servidor.");
+                    if (isFinishing() || isDestroyed()) return;
+                    if (failure != null) failure.run();
+                    showStatus("No s'ha pogut connectar amb el servidor.", true);
                 } finally { requestFinished(); }
             }
         });
     }
     private void requestFinished() {
-        if (--pendingRequests == 0 && !isFinishing() && !isDestroyed()) setLoading(false);
-    }
-    private void setLoading(boolean loading) {
-        requestProgress.setVisibility(loading ? View.VISIBLE : View.INVISIBLE);
-        adapter.setEnabled(!loading && sessionValid);
+        if (--pendingRequests == 0 && !isFinishing() && !isDestroyed()) requestProgress.setVisibility(View.INVISIBLE);
     }
     private void logout() {
         getSharedPreferences("session", MODE_PRIVATE).edit().clear().apply();

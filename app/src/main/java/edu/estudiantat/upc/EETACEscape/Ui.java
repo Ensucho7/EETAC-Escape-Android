@@ -1,15 +1,13 @@
 package edu.estudiantat.upc.EETACEscape;
 
-import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
-import android.text.SpannableString;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
-import android.view.View;
-import android.widget.LinearLayout;
+import android.content.SharedPreferences;
+import android.widget.ImageView;
 import android.widget.TextView;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
 import java.text.NumberFormat;
 import java.util.HashMap;
 import java.util.Locale;
@@ -39,6 +37,10 @@ public final class Ui {
         if (n == null) n = LEVEL_NAMES.get(level.getId());
         return n != null ? n : level.getNom();
     }
+    public static String levelName(String code) {
+        String n = LEVEL_NAMES.get(code);
+        return n != null ? n : code;
+    }
     public static String levelCode(Level level) {
         return level.getAssignatura() != null ? level.getAssignatura() : level.getId();
     }
@@ -57,10 +59,13 @@ public final class Ui {
         if (v.contains("CAFE")) return R.drawable.art_v_cafe;
         if (v.contains("CASC")) return R.drawable.art_v_casc;
         if (v.contains("PISTA")) return R.drawable.art_v_pista;
-        return R.drawable.art_v_fragment;
+        return R.drawable.art_v_generic;
     }
 
     public static String number(int n) { return NumberFormat.getIntegerInstance(Locale.forLanguageTag("ca-ES")).format(n); }
+    public static String euros(int cents) {
+        return NumberFormat.getCurrencyInstance(new Locale("ca", "ES")).format(cents / 100.0);
+    }
     public static String time(int seconds) {
         int s = Math.max(0, seconds), h = s / 3600, m = (s % 3600) / 60, r = s % 60;
         if (h > 0) return h + " h " + m + " min";
@@ -71,47 +76,33 @@ public final class Ui {
         return name == null || name.trim().isEmpty() ? "?" : name.trim().substring(0, 1).toUpperCase(Locale.ROOT);
     }
 
-    /** Wordmark «eetac escape» amb «escape» en blau. */
-    public static CharSequence wordmark(Context c) {
-        SpannableString s = new SpannableString("eetac escape");
-        s.setSpan(new ForegroundColorSpan(ContextCompat.getColor(c, R.color.accent)), 6, 12, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return s;
+    /* ---------- El llum: encès o apagat, com l'interruptor de la web ---------- */
+
+    private static SharedPreferences settings(Context c) { return c.getSharedPreferences("settings", Context.MODE_PRIVATE); }
+    public static void applyLight(Context c) {
+        AppCompatDelegate.setDefaultNightMode(settings(c).getBoolean("llum", true)
+                ? AppCompatDelegate.MODE_NIGHT_NO : AppCompatDelegate.MODE_NIGHT_YES);
+    }
+    public static void wireSwitch(ImageView view) {
+        Context c = view.getContext();
+        boolean on = settings(c).getBoolean("llum", true);
+        view.setImageResource(on ? R.drawable.switch_on : R.drawable.switch_off);
+        ViewCompat.setStateDescription(view, on ? "Encès" : "Apagat");
+        view.setOnClickListener(v -> {
+            settings(c).edit().putBoolean("llum", !on).apply();
+            applyLight(c);
+        });
     }
 
     public static int dp(Context c, float v) {
         return Math.round(v * c.getResources().getDisplayMetrics().density);
     }
 
-    /** Barra segmentada: blocs fets, el següent parpelleja en dos passos. */
-    public static LinearLayout segBar(Context c, int total, int done) {
-        LinearLayout bar = new LinearLayout(c);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setContentDescription(done + " de " + total);
-        for (int i = 0; i < total; i++) {
-            View b = new View(c);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(c, 24), dp(c, 10));
-            if (i > 0) lp.leftMargin = dp(c, 5);
-            b.setLayoutParams(lp);
-            b.setBackgroundResource(i < done ? R.drawable.bg_seg_on : i == done ? R.drawable.bg_seg_next : R.drawable.bg_seg_off);
-            if (i == done) blink(b);
-            bar.addView(b);
-        }
-        return bar;
-    }
-    private static void blink(View v) {
-        if (animationsOff(v.getContext())) return;
-        ObjectAnimator a = ObjectAnimator.ofFloat(v, "alpha", 1f, 1f, 0.35f, 0.35f);
-        a.setDuration(1200);
-        a.setRepeatCount(ValueAnimator.INFINITE);
-        a.setInterpolator(t -> t < 0.5f ? 0f : 1f); // dos passos, sense fosa
-        a.start();
-    }
-
     /** Comptador d'ECTS: compta xifra a xifra. */
-    public static void countTo(TextView view, int from, int to) {
+    public static void countTo(TextView view, int from, int to, int duration) {
         if (animationsOff(view.getContext()) || from == to) { view.setText(number(to)); return; }
         ValueAnimator a = ValueAnimator.ofInt(from, to);
-        a.setDuration(500);
+        a.setDuration(duration);
         a.addUpdateListener(an -> view.setText(number((int) an.getAnimatedValue())));
         a.start();
     }
@@ -120,10 +111,10 @@ public final class Ui {
         if (delta == 0) return;
         Context c = view.getContext();
         view.setText((delta > 0 ? "+" : "−") + Math.abs(delta));
-        view.setTextColor(ContextCompat.getColor(c, delta > 0 ? R.color.success : R.color.danger));
+        view.setTextColor(ContextCompat.getColor(c, delta > 0 ? R.color.accent : R.color.stop));
         view.setAlpha(1f);
         view.setTranslationY(0);
-        view.animate().alpha(0f).translationY(-dp(c, 16)).setDuration(1000).start();
+        view.animate().alpha(0f).translationY(-dp(c, 16)).setStartDelay(500).setDuration(900).start();
     }
 
     static boolean animationsOff(Context c) {
